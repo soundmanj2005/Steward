@@ -215,8 +215,7 @@ def compare(birth_year: int | None, today: dt.date | None = None, zip_code: str 
     })
 
     have, med = CASH_ALL
-    monthly = m["spending"] / 12
-    months_cash = m["cash"] / monthly if monthly > 0 else None
+    months_cash = reports.emergency_fund(today)["months"]  # same figure as the Dashboard health score
     metrics.append({
         "key": "cash", "label": "Emergency fund", "you": round(m["cash"]), "median": _k(med), "scope": "all",
         "verdict": _verdict(m["cash"], _k(med)), "months": round(months_cash, 1) if months_cash is not None else None,
