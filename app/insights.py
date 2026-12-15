@@ -58,7 +58,7 @@ def health(today: dt.date | None = None) -> dict:
         "key": "emergency", "label": "Emergency fund", "max": 25,
         "score": round(max(min((months or 0) / 6, 1), 0) * 25, 1),
         "value": f"{months:.1f} months of spending" if months is not None else "no spending found",
-        "detail": "Checking and savings divided by your average month of spending over the last 12 full months "
+        "detail": "Checking and savings divided by your average month of spending over the last 6 full months "
                   "(the same figure as Reports > People my age). 6 months scores full marks.",
         "tip": f"Build cash toward {6 * typical:,.0f} dollars (6 months). A savings goal on your savings account tracks it." if (months or 0) < 6 else None,
     })

@@ -125,21 +125,24 @@ def first_transaction_date() -> dt.date:
     return dt.date.fromisoformat(d) if d else dt.date.today()
 
 
+EMERGENCY_WINDOW = 6  # months of spending averaged for the emergency fund
+
+
 def emergency_fund(today: dt.date | None = None) -> dict:
     """Checking and savings measured in months of spending. One definition for the Dashboard health
-    score and the How you compare page, so both show the same number: the average month over the
-    last 12 full months (fewer if the history is shorter), which smooths out lumpy months like
-    holidays, insurance and tuition."""
+    score and Reports > People my age, so both show the same number: the average month over the
+    last 6 full months (fewer if the history is shorter). Long enough to take in a lumpy month or
+    two, recent enough to follow a change in how you spend."""
     today = today or dt.date.today()
     end = today.replace(day=1) - dt.timedelta(days=1)
     start = end.replace(day=1)
-    for _ in range(11):
+    for _ in range(EMERGENCY_WINDOW - 1):
         start = (start - dt.timedelta(days=1)).replace(day=1)
     first = first_transaction_date()
     months = 0
     if first <= end:
         s = max(first, start)
-        months = max(1, min(12, (end.year - s.year) * 12 + end.month - s.month + 1))
+        months = max(1, min(EMERGENCY_WINDOW, (end.year - s.year) * 12 + end.month - s.month + 1))
     spending = cashflow(start, end, "month")["totals"]["spending"]
     monthly = spending / months if months else 0
     cash = sum(r["balance"] or 0 for r in db.rows("SELECT balance FROM accounts WHERE type='depository' AND hidden=0"))
