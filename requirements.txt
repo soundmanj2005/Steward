@@ -1,0 +1,11 @@
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+cryptography>=42
+python-multipart>=0.0.9
+pillow>=10
+qrcode>=7.4
+# Time zone list for Settings > Time zone (Windows has none built in)
+tzdata
+# Only used by Ask Steward, and only when an Anthropic API key is set
+anthropic>=0.70

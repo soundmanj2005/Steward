@@ -1,0 +1,8 @@
+.env
+data/
+__pycache__/
+*.pyc
+.venv/
+demo-page/steward-demo.html
+*.zip
+.DS_Store

@@ -1,0 +1,27 @@
+# Steward on a home server (Unraid, a NAS, any Docker host).
+#   cp .env.example .env          # set STEWARD_PASSWORD (required here), Plaid keys
+#   docker compose up -d          # uses the published image
+#   docker compose up -d --build  # or builds from this folder
+services:
+  steward:
+    image: ghcr.io/soundmanj2005/steward:latest
+    build: .
+    container_name: steward
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - TZ=${TZ:-UTC}               # or pick one in the app: Settings > Time zone
+    volumes:
+      - ./data:/app/data          # database, encryption key, API token: back this up
+    ports:
+      - "8090:8000"               # web UI at http://<server-ip>:8090
+    # Optional: join another app's Docker network so it can call http://steward:8000/api/v1/...
+    # with the read-only API token. Uncomment both blocks and set OTHER_APP_NETWORK in .env.
+    # networks:
+    #   - default
+    #   - otherapp
+
+# networks:
+#   otherapp:
+#     external: true
+#     name: ${OTHER_APP_NETWORK}

@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steward by FlexTek</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="/static/icons/favicon.ico" sizes="any">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#256abf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steward">
+</head>
+<body data-theme-pref="auto">
+<header class="topbar">
+  <div class="profile">
+    <button id="profile-btn" class="avatar" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="Profile and settings" aria-label="Profile and settings">
+      <span id="avatar-initials" hidden></span>
+      <svg id="avatar-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    </button>
+    <div id="profile-menu" class="menu" role="menu" aria-label="Profile" hidden>
+      <div class="menu-head"><strong id="pm-name">Steward</strong><small id="pm-sub">Your money, on your server</small></div>
+      <button type="button" role="menuitem" class="menu-item" id="pm-profile"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button>
+      <button type="button" role="menuitem" class="menu-item" id="pm-settings"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+      <button type="button" role="menuitem" class="menu-item" id="pm-signin" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Sign-in and security</button>
+      <button type="button" role="menuitem" class="menu-item" id="pm-logout" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button>
+    </div>
+  </div>
+  <div class="brand">Steward <span class="brand-by">by FlexTek</span></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab is-active" data-view="dashboard" role="tab">Dashboard</button>
+    <button class="tab" data-view="budgets" data-feature="budgets funds goals" role="tab">Budgets</button>
+    <button class="tab" data-view="bills" data-feature="bills subscriptions" role="tab">Bills</button>
+    <button class="tab" data-view="debt" data-feature="debts credit" role="tab">Debt</button>
+    <button class="tab" data-view="plan" data-feature="forecast independence" role="tab">Plan</button>
+    <button class="tab feature-off" data-view="business" data-feature="business" role="tab">Business</button>
+    <button class="tab" data-view="investments" data-feature="investments" role="tab">Investments</button>
+    <button class="tab" data-view="reports" data-feature="statements trends peers" role="tab">Reports</button>
+    <button class="tab" data-view="documents" data-feature="documents" role="tab">Documents</button>
+    <button class="tab" data-view="transactions" role="tab">Transactions</button>
+    <button class="tab" data-view="accounts" role="tab">Accounts</button>
+    <button class="tab" data-view="ask" data-feature="assistant" id="ask-tab" role="tab">Ask</button>
+  </nav>
+  <div class="topbar-actions">
+    <span id="sync-state" class="muted small"></span>
+    <button id="bell-btn" class="btn btn-icon bell" data-feature="alerts" title="Alerts" aria-label="Alerts">🔔<span id="bell-count" class="bell-count" hidden></span></button>
+    <button id="sync-btn" class="btn">Sync now</button>
+    <button id="theme-btn" class="btn btn-icon" title="Toggle light/dark">◐</button>
+  </div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main>
+  <!-- ------------------------------ Dashboard ------------------------------ -->
+  <section id="view-dashboard" class="view">
+    <div class="tiles">
+      <div class="tile">
+        <div class="tile-label">Net worth</div>
+        <div class="tile-value" id="t-networth">—</div>
+        <div class="tile-delta" id="t-change"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Assets</div>
+        <div class="tile-value" id="t-assets">—</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Liabilities</div>
+        <div class="tile-value" id="t-liabilities">—</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">This month</div>
+        <div class="tile-value" id="t-month">—</div>
+        <div class="tile-delta" id="t-month-sub"></div>
+      </div>
+    </div>
+
+    <div class="tiles tiles-money" aria-label="Cash, investments and debt">
+      <button type="button" class="tile tile-link" data-go="accounts" title="See your bank accounts">
+        <div class="tile-label">Cash on hand</div>
+        <div class="tile-value" id="t-cash">—</div>
+        <div class="tile-delta" id="t-cash-sub"></div>
+      </button>
+      <button type="button" class="tile tile-link" data-go="investments" title="See your investments">
+        <div class="tile-label">Investments</div>
+        <div class="tile-value" id="t-invest">—</div>
+        <div class="tile-delta" id="t-invest-sub"></div>
+      </button>
+      <button type="button" class="tile tile-link" data-go="debt" title="See your debt payoff plan">
+        <div class="tile-label">Debt</div>
+        <div class="tile-value" id="t-debt">—</div>
+        <div class="tile-delta" id="t-debt-sub"></div>
+      </button>
+    </div>
+
+    <div class="grid-2 insight-row">
+      <div class="card" data-feature="health" id="health-card">
+        <div class="card-head"><div><h2>Financial health</h2><p class="card-sub" id="health-sub"></p></div></div>
+        <div id="health"></div>
+      </div>
+      <div class="card" data-feature="milestones" id="milestone-card">
+        <div class="card-head"><div><h2>Net worth milestones</h2><p class="card-sub" id="ms-sub"></p></div></div>
+        <div id="milestones"></div>
+      </div>
+    </div>
+
+    <div class="card" data-feature="peers" id="dash-retire">
+      <div class="card-head"><div><h2>Retirement savings for your age</h2><p class="card-sub" id="dr-sub"></p></div>
+        <button class="btn" id="dr-more">All comparisons</button></div>
+      <div id="dr-body"></div>
+    </div>
+
+    <div class="card" data-feature="funds" id="dash-events" hidden>
+      <div class="card-head">
+        <div><h2>Spending now</h2><p class="card-sub">Sinking funds in their spending period, like Christmas.</p></div>
+        <button class="btn" data-goto="funds">Open</button>
+      </div>
+      <div id="dash-ev-list" class="goal-list"></div>
+    </div>
+
+    <div class="card" data-feature="forecast" id="dash-forecast">
+      <div class="card-head">
+        <div><h2>Checking, next 30 days</h2><p class="card-sub" id="df-sub"></p></div>
+        <button class="btn" data-goto="plan">Open forecast</button>
+      </div>
+      <div class="chart-wrap short"><canvas id="chart-dash-forecast" aria-label="Checking balance forecast for 30 days" role="img"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Net worth over time</h2>
+          <p class="card-sub">Assets minus what you owe, from your daily balance history.</p>
+        </div>
+        <div class="filters" id="nw-range" role="group" aria-label="Time range">
+          <button class="chip" data-days="30">30d</button>
+          <button class="chip" data-days="90">90d</button>
+          <button class="chip is-active" data-days="365">1y</button>
+          <button class="chip" data-days="1825">All</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-networth" aria-label="Net worth over time" role="img"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Income vs spending vs savings</h2>
+          <p class="card-sub" id="cf-sub">Transfers between your own accounts, card payments and investment contributions are left out.</p>
+        </div>
+        <div class="filters">
+          <div class="filters" id="cf-range" role="group" aria-label="Time range">
+            <button class="chip" data-range="today">Day</button>
+            <button class="chip" data-range="7d">Week</button>
+            <button class="chip" data-range="30d">Month</button>
+            <button class="chip" data-range="90d">Quarter</button>
+            <button class="chip is-active" data-range="1y">Year</button>
+            <button class="chip" data-range="2y">2 years</button>
+            <button class="chip" data-range="5y">5 years</button>
+            <button class="chip" data-range="all">All time</button>
+            <button class="chip" data-range="custom">Custom</button>
+          </div>
+          <select id="cf-group" class="select" aria-label="Show bars by">
+            <option value="">Bars: auto</option>
+            <option value="day">By day</option>
+            <option value="week">By week</option>
+            <option value="month">By month</option>
+            <option value="quarter">By quarter</option>
+            <option value="year">By year</option>
+          </select>
+        </div>
+      </div>
+      <div class="filters cf-custom" id="cf-custom" hidden>
+        <label class="small muted">From <input type="date" id="cf-start" class="input"></label>
+        <label class="small muted">To <input type="date" id="cf-end" class="input"></label>
+        <button class="btn" id="cf-apply">Apply</button>
+      </div>
+      <div class="cf-totals" id="cf-totals"></div>
+      <div class="chart-wrap"><canvas id="chart-cashflow" aria-label="Income, spending and savings over time" role="img"></canvas></div>
+      <details class="data-table"><summary>View as table</summary><div id="table-cashflow"></div></details>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Spending by category</h2>
+          <p class="card-sub" id="spend-sub"></p>
+        </div>
+        <select id="spend-month" class="select" aria-label="Month"></select>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-category" aria-label="Spending by category" role="img"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Where your money sits</h2>
+          <p class="card-sub">Share of your assets held in each account. Debts are excluded.</p>
+        </div>
+        <div class="filters">
+        <button class="chip" id="alloc-property" aria-pressed="false" title="Your house and car usually dwarf everything else, so they're left out by default">Include house &amp; car</button>
+        <div class="filters" id="alloc-range" role="group" aria-label="Time range">
+          <button class="chip" data-days="30">30d</button>
+          <button class="chip is-active" data-days="90">90d</button>
+          <button class="chip" data-days="365">1y</button>
+        </div>
+        </div>
+      </div>
+      <div class="alloc">
+        <div id="alloc-today" class="alloc-today"></div>
+        <div class="chart-wrap"><canvas id="chart-alloc" aria-label="Daily share of assets by account" role="img"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------- Budgets ------------------------------ -->
+  <section id="view-budgets" class="view" hidden>
+    <div class="filters b-switch sub-switch" role="tablist" aria-label="Budget type">
+      <button class="chip is-active" role="tab" data-sub="monthly" data-feature="budgets">Monthly</button>
+      <button class="chip" role="tab" data-sub="funds" data-feature="funds">Sinking funds <span class="muted" id="b-fd-count"></span></button>
+      <button class="chip" role="tab" data-sub="goals" data-feature="goals">Goals</button>
+    </div>
+    <div id="b-monthly" class="view-sub" data-feature="budgets">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Budget for <span id="b-month-label"></span></h2>
+          <p class="card-sub">Spending is tracked automatically from each transaction's category. Change a category on the Transactions tab and it moves to the right budget instantly. The thin line on each bar marks how far through the month you are.</p>
+        </div>
+        <div class="filters">
+          <button class="btn btn-icon" id="b-prev" aria-label="Previous month">‹</button>
+          <button class="btn btn-icon" id="b-next" aria-label="Next month">›</button>
+          <button class="btn" id="b-fill" title="Sets a budget for each category you don't have one for, from your average over the last 3 full months">Fill from last 3 months</button>
+        </div>
+      </div>
+      <div class="cf-totals" id="b-totals"></div>
+      <div id="b-rows"></div>
+      <form id="b-add" class="filters b-add">
+        <select id="b-add-cat" class="select" aria-label="Category"></select>
+        <input id="b-add-amt" class="input" type="number" min="1" step="1" placeholder="$ per month" required>
+        <button class="btn btn-primary" type="submit">Add budget</button>
+      </form>
+    </div>
+    <div class="card" id="b-unbudgeted-card">
+      <div class="card-head"><div><h2>Spending with no budget</h2><p class="card-sub">Categories you spent in this month that don't have a budget yet.</p></div></div>
+      <div id="b-unbudgeted"></div>
+    </div>
+    </div>
+
+    <!-- Sinking funds (car insurance, tires, vacation): Budgets > Sinking funds -->
+    <div id="b-funds" class="view-sub" data-feature="funds" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Sinking funds</h2>
+          <p class="card-sub">Money you set aside a little each month for a cost you know is coming, so it isn't a surprise when the bill arrives. Steward works out the monthly amount from the target and due date. Purchases paid from a fund keep their category, and are kept out of your monthly budgets. Give a fund a spending period (Christmas, a trip) to track who you're buying for, gift lists and every purchase you tag to it.</p></div>
+        <div class="filters">
+          <button class="btn" id="fd-contribute" hidden>Record this month's set-aside</button>
+          <button class="btn" id="fd-christmas" hidden>🎄 Set up Christmas</button>
+          <button class="btn btn-primary" id="fd-new">New sinking fund</button>
+        </div>
+      </div>
+      <div class="cf-totals" id="fd-totals"></div>
+      <div id="fd-empty" hidden>
+        <p class="empty">No sinking funds yet. Pick one to start, or make your own.</p>
+        <div class="filters fd-templates" id="fd-templates"></div>
+      </div>
+      <div id="fd-list" class="fd-list"></div>
+    </div>
+
+    <div class="card" id="fd-form-card" hidden>
+      <div class="card-head"><div><h2 id="fd-form-title">New sinking fund</h2><p class="card-sub" id="fd-hint">Set a target and when you need it. Steward shows how much to put aside each month.</p></div></div>
+      <form id="fd-form" class="asset-form">
+        <label>Name <input id="fd-name" class="input" placeholder="e.g. Car insurance" required maxlength="80"></label>
+        <label>Target <input id="fd-target" class="input" type="number" min="1" step="0.01" inputmode="decimal" placeholder="$ needed" required></label>
+        <label id="fd-due-wrap">Needed by <input id="fd-due" class="input" type="date" required></label>
+        <label>Repeats <select id="fd-repeat" class="select"></select></label>
+        <label>Pays for category <select id="fd-category" class="select"></select></label>
+        <label id="fd-start-wrap">Already saved <input id="fd-start" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0"></label>
+        <label class="wide check"><input type="checkbox" id="fd-has-period"> It has a spending period, like Christmas shopping or a trip</label>
+        <label class="fd-period">Spending starts <input id="fd-spend-start" class="input" type="date"></label>
+        <label class="fd-period">Spending ends <input id="fd-spend-end" class="input" type="date"></label>
+        <label class="wide fd-period" id="fd-people-wrap">Who you're buying for <input id="fd-people" class="input" placeholder="Names separated by commas, e.g. Mom, Dad, Kids (optional)"></label>
+        <label class="wide check"><input type="checkbox" id="fd-separate" checked> Keep purchases paid from this fund out of my monthly budgets</label>
+        <label class="wide">Notes <input id="fd-notes" class="input" maxlength="500"></label>
+        <div class="filters wide"><button class="btn" type="button" id="fd-cancel">Cancel</button><button class="btn btn-primary" type="submit" id="fd-save">Create</button>
+          <button class="btn btn-danger" type="button" id="fd-delete" hidden>Delete fund</button></div>
+      </form>
+    </div>
+
+    <div class="card" id="fd-detail" hidden>
+      <div class="card-head">
+        <div><h2 id="fd-title"></h2><p class="card-sub" id="fd-sub"></p></div>
+        <div class="filters"><button class="btn" id="fd-edit">Edit</button><button class="btn" id="fd-close">Close</button></div>
+      </div>
+      <div class="cf-totals" id="fd-d-totals"></div>
+      <form id="fd-entry-form" class="filters ev-add">
+        <select id="fd-entry-kind" class="select" aria-label="Money in or out"><option value="in">Put money in</option><option value="out">Take money out</option></select>
+        <input id="fd-entry-amt" class="input" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="$" required>
+        <input id="fd-entry-date" class="input" type="date" aria-label="Date">
+        <input id="fd-entry-note" class="input" maxlength="200" placeholder="Note (optional)">
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+      <h3 class="fd-h3">Link a transaction</h3>
+      <p class="card-sub">The purchase the fund paid for, or a transfer you made into savings for it. It keeps its category either way.</p>
+      <div class="filters ev-add"><input id="fd-cand-q" class="input" type="search" placeholder="Search transactions, e.g. Geico" maxlength="60"></div>
+      <div id="fd-cand" class="ev-list"></div>
+      <h3 class="fd-h3">History</h3>
+      <div id="fd-entries" class="ev-list"></div>
+    </div>
+
+    <!-- A fund's spending period: who you're buying for, gift lists, tagged purchases (events.py) -->
+    <div id="ev-detail" class="view-sub" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div><h2 id="ev-title"></h2><p class="card-sub" id="ev-sub"></p></div>
+          <button class="btn" id="ev-edit">Edit</button>
+        </div>
+        <div class="cf-totals" id="ev-totals"></div>
+        <div class="b-track ev-track" id="ev-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"></div>
+        <p class="small muted ev-note" id="ev-note"></p>
+        <div id="ev-sugg-banner" class="ev-sugg" hidden></div>
+      </div>
+
+      <div class="card" id="ev-sugg-card" hidden>
+        <div class="card-head"><div><h2>Does this look like <span id="ev-sugg-name"></span> shopping?</h2>
+          <p class="card-sub">Purchases in the spending period from stores where gifts usually come from. Add the ones that count; "Not this" hides it for good.</p></div>
+          <button class="btn" id="ev-sugg-close">Done</button></div>
+        <div id="ev-sugg-list" class="ev-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>People and gift lists</h2><p class="card-sub" id="ev-people-sub">Give each person an amount if you like, and jot gift ideas with a price. Tick an idea off once it's bought.</p></div></div>
+        <div id="ev-people-list" class="goal-list"></div>
+        <form id="ev-person-form" class="filters ev-add">
+          <input id="ev-person-name" class="input" placeholder="Add a person" maxlength="60" required>
+          <input id="ev-person-budget" class="input" type="number" min="0" step="1" inputmode="decimal" placeholder="$ for them (optional)">
+          <button class="btn btn-primary" type="submit">Add person</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>Purchases</h2><p class="card-sub" id="ev-tx-sub"></p></div></div>
+        <div id="ev-tx-list" class="ev-list"></div>
+        <details class="ev-more"><summary>Add a cash purchase</summary>
+          <form id="ev-cash-form" class="asset-form">
+            <label>Amount <input id="ev-cash-amt" class="input" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+            <label>Date <input id="ev-cash-date" class="input" type="date"></label>
+            <label>For <select id="ev-cash-person" class="select"></select></label>
+            <label>What <input id="ev-cash-note" class="input" maxlength="200" placeholder="e.g. Stocking stuffers"></label>
+            <div class="filters wide"><button class="btn btn-primary" type="submit">Add cash purchase</button></div>
+          </form>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>Add purchases automatically</h2>
+          <p class="card-sub">Anything in the spending period that matches is added for you, including new purchases after each sync. Business purchases are skipped. Remove one from the list and it stays removed.</p></div></div>
+        <div id="ev-rules" class="ev-list"></div>
+        <form id="ev-rule-form" class="filters ev-add">
+          <input id="ev-rule-text" class="input" placeholder="Store name contains, e.g. Amazon" maxlength="80">
+          <select id="ev-rule-cat" class="select" aria-label="Category"></select>
+          <button class="btn btn-primary" type="submit">Add rule</button>
+        </form>
+      </div>
+    </div>
+    </div>
+
+    <!-- Savings goals: Budgets > Goals -->
+    <div id="b-goals" class="view-sub" data-feature="goals" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Savings goals</h2>
+          <p class="card-sub">Link a goal to an account and its balance is the progress, or record deposits by hand. "On track" compares your last 3 months of saving with what the date needs.</p></div>
+        <button class="btn btn-primary" id="goal-new">Add a goal</button>
+      </div>
+      <div class="cf-totals" id="goal-totals"></div>
+      <div id="goal-list" class="goal-list"></div>
+    </div>
+    <div class="card" id="goal-form-card" hidden>
+      <div class="card-head"><div><h2 id="goal-form-title">Add a goal</h2></div></div>
+      <form id="goal-form" class="asset-form">
+        <label>Name <input id="goal-name" class="input" placeholder="e.g. Emergency fund" required></label>
+        <label>Target amount <input id="goal-target" class="input" type="number" min="1" step="1" required></label>
+        <label>Reach it by <input id="goal-date" class="input" type="date"></label>
+        <label>Progress comes from <select id="goal-account" class="select"></select></label>
+        <label id="goal-start-wrap">Already saved <input id="goal-start" class="input" type="number" min="0" step="1" placeholder="$0"></label>
+        <label class="wide">Notes <input id="goal-notes" class="input"></label>
+        <div class="filters wide"><button class="btn" type="button" id="goal-cancel">Cancel</button><button class="btn btn-primary" type="submit" id="goal-save">Add goal</button><button class="btn btn-danger" type="button" id="goal-delete" hidden>Delete goal</button></div>
+      </form>
+    </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------- Bills ------------------------------- -->
+  <section id="view-bills" class="view" hidden>
+    <div class="card" data-feature="bills">
+      <div class="card-head">
+        <div><h2>Bills</h2>
+        <p class="card-sub">Each bill is marked paid automatically when a matching payment shows up in your transactions, and the payment lands in the bill's category so it counts toward that budget. Use Mark paid to pick the payment yourself, or to record cash.</p></div>
+        <button class="btn btn-primary" id="bill-new">Add a bill</button>
+      </div>
+      <div class="cf-totals" id="bill-totals"></div>
+      <div id="bill-list"></div>
+    </div>
+
+    <div class="card" id="bill-form-card" data-feature="bills" hidden>
+      <div class="card-head"><div><h2 id="bill-form-title">Add a bill</h2>
+        <p class="card-sub">Pick any due date. It repeats on the schedule you choose. Only the website is stored, never your login.</p></div></div>
+      <form id="bill-form" class="asset-form">
+        <label>Name <input id="bill-name" class="input" placeholder="e.g. Xfinity internet" required></label>
+        <label>Category <select id="bill-category" class="select"></select></label>
+        <label>Amount <input id="bill-amount" class="input" type="number" min="0" step="0.01" placeholder="$ (blank if it varies)"></label>
+        <label>How often
+          <select id="bill-frequency" class="select">
+            <option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option>
+            <option value="quarterly">Every 3 months</option><option value="semiannual">Every 6 months</option><option value="yearly">Yearly</option>
+          </select>
+        </label>
+        <label>Due date <input id="bill-due" class="input" type="date" required></label>
+        <label>Pay website <input id="bill-url" class="input" placeholder="xfinity.com/pay" inputmode="url"></label>
+        <label>Paid from <select id="bill-account" class="select"></select></label>
+        <label>Matches payments containing <input id="bill-match" class="input" placeholder="auto: from the name"></label>
+        <label class="check"><input id="bill-autopay" type="checkbox"> Autopay is on</label>
+        <label class="wide">Notes <input id="bill-notes" class="input" placeholder="Account number ends 4471, paper statements off, etc."></label>
+        <div class="filters"><button class="btn" type="button" id="bill-cancel">Cancel</button><button class="btn btn-primary" type="submit" id="bill-save">Add bill</button><button class="btn btn-danger" type="button" id="bill-delete" hidden>Delete bill</button></div>
+      </form>
+    </div>
+
+    <div class="card" id="sub-card" data-feature="subscriptions">
+      <div class="card-head"><div><h2>Subscriptions and recurring charges</h2>
+        <p class="card-sub">Found from charges that repeat on a steady schedule. Mark one cancelled and Steward warns you if it charges again.</p></div></div>
+      <div class="cf-totals" id="sub-totals"></div>
+      <div id="sub-list"></div>
+      <p class="muted small" id="sub-hidden"></p>
+    </div>
+
+    <div class="card" id="bill-suggest-card" data-feature="bills">
+      <div class="card-head"><div><h2>Found in your transactions</h2>
+        <p class="card-sub">Payments to the same place at a steady amount in at least 3 of the last 6 months. Add one to fill in its website and due date.</p></div></div>
+      <div id="bill-suggest"></div>
+    </div>
+  </section>
+
+
+  <!-- -------------------------------- Debt -------------------------------- -->
+  <section id="view-debt" class="view" hidden>
+    <div class="filters b-switch sub-switch" role="tablist" aria-label="Debt view">
+      <button class="chip is-active" role="tab" data-sub="payoff" data-feature="debts">Payoff</button>
+      <button class="chip" role="tab" data-sub="credit" data-feature="credit">Credit</button>
+    </div>
+    <div id="debt-payoff" class="view-sub" data-feature="debts">
+    <div class="card" data-feature="debts">
+      <div class="card-head">
+        <div><h2>What you owe</h2>
+          <p class="card-sub" id="dh-sub">Every credit card and loan from your linked and imported accounts. Balances update with each sync.</p></div>
+        <div class="filters">
+          <div class="filters" id="dh-range" role="group" aria-label="How far back">
+            <button class="chip" data-days="90">90 days</button>
+            <button class="chip is-active" data-days="365">1 year</button>
+            <button class="chip" data-days="730">2 years</button>
+          </div>
+          <label class="check small"><input type="checkbox" id="dh-mortgage"> Include mortgage</label>
+        </div>
+      </div>
+      <div class="cf-totals" id="dh-totals"></div>
+      <div class="chart-wrap"><canvas id="chart-debt-history" aria-label="What you owe over time" role="img"></canvas></div>
+      <h3 class="sub-h">Each debt</h3>
+      <div class="table-scroll"><table id="dh-table" class="data"></table></div>
+      <p class="card-sub" id="dh-note"></p>
+    </div>
+
+    <div class="card" data-feature="debts">
+      <div class="card-head">
+        <div><h2>Debt payoff planner</h2>
+          <p class="card-sub">Avalanche pays the highest interest rate first and costs the least. Snowball pays the smallest balance first, so the first win comes sooner. Either way, a paid-off debt's payment rolls into the next one.</p></div>
+        <form id="debt-extra-form" class="filters">
+          <label class="small muted">Extra each month <input id="debt-extra" class="input short-input" type="number" min="0" step="25" value="200"></label>
+          <button class="btn btn-primary" type="submit">Compare</button>
+        </form>
+      </div>
+      <div class="debt-plans" id="debt-plans"></div>
+      <div class="chart-wrap"><canvas id="chart-debt" aria-label="Total debt over time by plan" role="img"></canvas></div>
+      <h3 class="sub-h">Rates and payments</h3>
+      <p class="card-sub">Banks rarely share the interest rate or minimum payment, so the gray ones are typical values. Click a number to correct it. Mortgages are left out until you include them.</p>
+      <div class="table-scroll"><table id="debt-table" class="data"></table></div>
+      <div id="debt-order"></div>
+    </div>
+    </div>
+
+    <!-- Credit scores and reports: Debt > Credit -->
+    <div id="debt-credit" class="view-sub" data-feature="credit" hidden>
+    <div class="tiles" id="cr-tiles"></div>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Credit scores over time</h2><p class="card-sub">Free scores come from your card issuer, the Experian app, Credit Karma or myFICO. Different models (FICO, VantageScore) run a little apart, so compare a bureau with itself.</p></div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-credit" aria-label="Credit score by bureau over time" role="img"></canvas></div>
+      <form id="cr-score-form" class="asset-form">
+        <label>Score <input id="cr-score" class="input" type="number" min="300" max="850" required></label>
+        <label>Bureau <select id="cr-bureau" class="select"></select></label>
+        <label>Model <input id="cr-model" class="input" placeholder="FICO 8, VantageScore 3.0" list="cr-models"></label>
+        <label>Date <input id="cr-date" class="input" type="date"></label>
+        <button class="btn btn-primary" type="submit">Add score</button>
+      </form>
+      <datalist id="cr-models"><option>FICO 8</option><option>FICO 9</option><option>VantageScore 3.0</option><option>VantageScore 4.0</option></datalist>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>On your credit reports</h2><p class="card-sub">New accounts, hard inquiries and anything negative. Pull your free reports weekly at annualcreditreport.com; anything you import is marked new until you say you recognize it.</p></div>
+      </div>
+      <div id="cr-items"></div>
+      <form id="cr-item-form" class="asset-form">
+        <label>What <select id="cr-kind" class="select"></select></label>
+        <label>Lender or company <input id="cr-name" class="input" required></label>
+        <label>Bureau <select id="cr-ibureau" class="select"></select></label>
+        <label>Date <input id="cr-idate" class="input" type="date"></label>
+        <label>Detail <input id="cr-detail" class="input" placeholder="optional"></label>
+        <label class="check"><input type="checkbox" id="cr-unknown"> I don't recognize this</label>
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h2>Card utilization</h2><p class="card-sub">Balances as a share of your credit limits. Under 30% helps your score; under 10% is best. Set limits in the debt list under Payoff.</p></div></div>
+        <div id="cr-util"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Import</h2><p class="card-sub">Paste CSV with a header row: <code>date,score,bureau,model</code> for scores, or <code>kind,bureau,name,date,detail</code> for report items (kind is account, inquiry or negative).</p></div></div>
+        <form id="cr-import-form">
+          <textarea id="cr-csv" class="input textarea" rows="5" placeholder="date,score,bureau,model&#10;2026-11-01,761,Experian,FICO 8"></textarea>
+          <div class="filters"><label class="btn file-btn">Choose a CSV file<input id="cr-file" type="file" accept=".csv,text/csv"></label><button class="btn btn-primary" type="submit">Import</button></div>
+        </form>
+        <p class="muted small" id="cr-provider"></p>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------- Plan -------------------------------- -->
+  <section id="view-plan" class="view" hidden>
+    <div class="card" data-feature="independence" id="ind-card">
+      <div class="card-head">
+        <div><h2>Go independent</h2>
+          <p class="card-sub">What <span class="ind-biz">your business</span> has to bring in to replace your job, counting what your employer pays for today: half of Social Security and Medicare, health insurance, the 401(k) match and paid time off. "Kept" is take-home pay plus retirement savings, so both sides save the same. A planning estimate, not tax advice.</p></div>
+        <select id="ind-biz" class="select" aria-label="Business"></select>
+      </div>
+      <div class="cf-totals" id="ind-totals"></div>
+      <div class="ind-progress" id="ind-progress"></div>
+      <div class="grid-2 fc-detail">
+        <div>
+          <h3 class="sub-h">Why it's more than your salary</h3>
+          <div id="ind-gap"></div>
+          <h3 class="sub-h">Side by side, per year</h3>
+          <div id="ind-compare"></div>
+        </div>
+        <div>
+          <h3 class="sub-h">Runway</h3>
+          <div class="chart-wrap short"><canvas id="chart-runway" aria-label="Cash over the next three years" role="img"></canvas></div>
+          <div id="ind-runway" class="small"></div>
+          <h3 class="sub-h">Ready to go?</h3>
+          <div id="ind-checks" class="ind-checks"></div>
+        </div>
+      </div>
+      <details class="ind-form-wrap">
+        <summary><strong>Your numbers</strong> <span class="muted small">Blank boxes use what Steward found in your accounts.</span></summary>
+        <form id="ind-form" class="asset-form">
+          <label>Salary <input id="ind-salary" class="input" type="number" min="0" step="1000" data-ind="salary"></label>
+          <label>Bonus <input class="input" type="number" min="0" step="500" data-ind="bonus"></label>
+          <label>You put in 401(k) % <input class="input" type="number" min="0" max="100" step="0.5" data-ind="employee_401k_pct"></label>
+          <label>Employer match % <input class="input" type="number" min="0" max="25" step="0.5" data-ind="match_pct"></label>
+          <label>Your health premium now, per month <input class="input" type="number" min="0" step="10" data-ind="health_now_monthly"></label>
+          <label>Employer pays toward it, per month <input class="input" type="number" min="0" step="10" data-ind="employer_health_monthly"></label>
+          <label>Your own plan, per month <input class="input" type="number" min="0" step="10" data-ind="health_new_monthly" title="A quote from healthcare.gov or COBRA"></label>
+          <label>Life and disability insurance, per year <input class="input" type="number" min="0" step="100" data-ind="other_benefits_yearly"></label>
+          <label>Business overhead, per year <input class="input" type="number" min="0" step="100" data-ind="overhead_yearly"></label>
+          <label>Billable hours a week <input class="input" type="number" min="1" max="80" step="1" data-ind="billable_hours_week"></label>
+          <label>Weeks a year not billing <input class="input" type="number" min="0" max="40" step="1" data-ind="weeks_off"></label>
+          <label>Monthly spending <input class="input" type="number" min="0" step="50" data-ind="monthly_spending"></label>
+          <label>Cash for runway <input class="input" type="number" min="0" step="500" data-ind="cash"></label>
+          <label>Runway goal, months <input class="input" type="number" min="1" max="60" step="1" data-ind="target_runway_months"></label>
+          <label class="check"><input type="checkbox" id="ind-brokerage"> Count taxable brokerage as cash</label>
+          <div class="filters wide"><button class="btn btn-primary" type="submit">Recalculate</button><span class="muted small">Filing status, state rate and the QBI setting come from the Tax helper on the Business tab.</span></div>
+        </form>
+      </details>
+    </div>
+
+    <div class="card" data-feature="forecast">
+      <div class="card-head">
+        <div><h2>Cash flow forecast</h2>
+          <p class="card-sub">Today's balance plus your paychecks, the bills on the Bills tab, the next estimated tax payment and anything you add below. Everyday spending and transfers are averaged from the last 90 days. Card purchases show up through the card's payment.</p></div>
+        <div class="filters">
+          <div class="filters" id="fc-range" role="group" aria-label="How far ahead">
+            <button class="chip" data-days="30">30 days</button>
+            <button class="chip is-active" data-days="60">60 days</button>
+            <button class="chip" data-days="90">90 days</button>
+          </div>
+          <select id="fc-scope" class="select" aria-label="Accounts">
+            <option value="checking">Checking only</option>
+            <option value="all">Checking and savings</option>
+          </select>
+        </div>
+      </div>
+      <div class="fc-warn" id="fc-warn" hidden></div>
+      <div class="cf-totals" id="fc-totals"></div>
+      <div class="chart-wrap"><canvas id="chart-forecast" aria-label="Projected balance by day" role="img"></canvas></div>
+      <div class="grid-2 fc-detail">
+        <div>
+          <h3 class="sub-h">What's coming</h3>
+          <div id="fc-events" class="fc-events"></div>
+        </div>
+        <div>
+          <h3 class="sub-h">How it's worked out</h3>
+          <div id="fc-assume" class="small"></div>
+          <h3 class="sub-h">Add something coming up</h3>
+          <form id="fc-form" class="asset-form">
+            <label>What <input id="fc-name" class="input" placeholder="e.g. Bonus, new tires" required></label>
+            <label>Amount <input id="fc-amount" class="input" type="number" step="0.01" placeholder="-780 out, 500 in" required></label>
+            <label>Date <input id="fc-date" class="input" type="date" required></label>
+            <label>Repeats <select id="fc-repeat" class="select"><option value="once">Just once</option><option value="monthly">Every month</option></select></label>
+            <div class="filters wide"><button class="btn btn-primary" type="submit">Add to forecast</button></div>
+          </form>
+          <div id="fc-items"></div>
+          <form id="fc-floor-form" class="filters fc-floor">
+            <label class="small muted">Warn me below <input id="fc-floor" class="input short-input" type="number" min="0" step="50"></label>
+            <button class="btn" type="submit">Save</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ------------------------------ Business ------------------------------ -->
+  <section id="view-business" class="view" hidden>
+    <div class="card" data-feature="business">
+      <div class="card-head">
+        <div><h2>Business profit and loss</h2>
+          <p class="card-sub">Money tagged to a business on the Transactions tab, by a rule, or in a split. Expenses are grouped the way Schedule C groups them; meals count 50%.</p></div>
+        <div class="filters">
+          <div class="filters" id="biz-pick" role="group" aria-label="Business"></div>
+          <select id="biz-year" class="select" aria-label="Year"></select>
+          <a class="btn" id="biz-csv" href="#">Export CSV</a>
+        </div>
+      </div>
+      <div class="cf-totals" id="biz-totals"></div>
+      <div class="chart-wrap"><canvas id="chart-biz" aria-label="Business income and expenses by month" role="img"></canvas></div>
+      <div class="grid-2 fc-detail">
+        <div><h3 class="sub-h">Expenses by Schedule C line</h3><div id="biz-lines"></div></div>
+        <div><h3 class="sub-h">Who paid you</h3><div id="biz-payers"></div>
+          <h3 class="sub-h">Latest</h3><div id="biz-recent" class="fc-events"></div></div>
+      </div>
+      <label class="switch-row biz-sep"><span><strong>Keep business out of personal budgets</strong><small>Business spending won't count toward your budgets or the spending-by-category chart. Income vs spending on the dashboard still shows everything.</small></span>
+        <input type="checkbox" class="switch" id="biz-separate"></label>
+    </div>
+
+    <div class="card" data-feature="taxes">
+      <div class="card-head">
+        <div><h2>Estimated taxes <span id="tax-year-label"></span></h2>
+          <p class="card-sub">The tax your business profit adds on top of your W-2 job: self-employment tax, the extra federal income tax at your bracket, and your state. Profit so far is projected to a full year. A planning estimate, not tax advice.</p></div>
+        <a class="btn btn-primary" id="tax-export" href="#">Download year-end package</a>
+      </div>
+      <div class="cf-totals" id="tax-totals"></div>
+      <div id="tax-quarters" class="tax-quarters"></div>
+      <div class="grid-2 fc-detail">
+        <div>
+          <h3 class="sub-h">How it's worked out</h3>
+          <div id="tax-math" class="small"></div>
+        </div>
+        <div>
+          <h3 class="sub-h">About you</h3>
+          <form id="tax-form" class="asset-form">
+            <label>Filing status <select id="tax-status" class="select"></select></label>
+            <label>W-2 wages this year <input id="tax-w2" class="input" type="number" min="0" step="100" placeholder="gross, box 1"></label>
+            <label>Other income <input id="tax-other" class="input" type="number" min="0" step="100" placeholder="spouse, interest"></label>
+            <label>State tax % <input id="tax-state" class="input" type="number" min="0" max="15" step="0.1" placeholder="0 if none"></label>
+            <label class="check"><input type="checkbox" id="tax-qbi"> 20% QBI deduction</label>
+            <label>Profit for the year <select id="tax-proj" class="select"><option value="annualize">Project from so far</option><option value="ytd">Only what's happened</option></select></label>
+            <div class="filters wide"><button class="btn btn-primary" type="submit">Save</button></div>
+          </form>
+        </div>
+      </div>
+      <h3 class="sub-h">Payments</h3>
+      <p class="card-sub">Found automatically when a Taxes transaction says IRS USATAXPYMT, EFTPS or 1040-ES. Record checks or state payments here.</p>
+      <div id="tax-pays"></div>
+      <form id="tax-pay-form" class="asset-form">
+        <label>Date <input id="tax-pay-date" class="input" type="date" required></label>
+        <label>Amount <input id="tax-pay-amt" class="input" type="number" min="0" step="0.01" required></label>
+        <label>To <select id="tax-pay-to" class="select"><option value="federal">IRS</option><option value="state">State</option></select></label>
+        <label>Note <input id="tax-pay-note" class="input" placeholder="check #1042"></label>
+        <button class="btn" type="submit">Record payment</button>
+      </form>
+    </div>
+
+    <div class="card" data-feature="mileage" id="mi-card">
+      <div class="card-head">
+        <div><h2>Mileage and per diem <span id="mi-year-label"></span></h2>
+          <p class="card-sub">Drives to matches, tournaments and client sites at the IRS standard rate, plus parking and tolls. Overnight trips can claim the federal meal per diem instead of meal receipts. Both are added to the business's deductions above and lower the estimated tax.</p></div>
+        <div class="filters"><a class="btn" id="mi-csv" href="#">Download log (CSV)</a></div>
+      </div>
+      <div class="cf-totals" id="mi-totals"></div>
+      <div class="fc-warn" id="mi-warn" hidden></div>
+      <div class="grid-2 fc-detail">
+        <div>
+          <h3 class="sub-h">Log a trip</h3>
+          <div id="mi-repeat" class="filters mi-repeat"></div>
+          <form id="mi-form" class="asset-form">
+            <label>Date <input id="mi-date" class="input" type="date" required></label>
+            <label>For <select id="mi-biz" class="select" required></select></label>
+            <label class="wide">Purpose <input id="mi-purpose" class="input" placeholder="e.g. Center ref, U17 boys" required></label>
+            <label>From <input id="mi-from" class="input" list="mi-places" placeholder="Home"></label>
+            <label>To <input id="mi-to" class="input" list="mi-places" placeholder="Memorial Stadium"></label>
+            <label>Miles one way <input id="mi-miles" class="input" type="number" min="0.1" step="0.1" required></label>
+            <label>Parking and tolls <input id="mi-tolls" class="input" type="number" min="0" step="0.01" placeholder="$0"></label>
+            <label class="check"><input type="checkbox" id="mi-round" checked> Round trip</label>
+            <div class="filters wide"><button class="btn btn-primary" type="submit">Add trip</button><span class="muted small" id="mi-preview"></span></div>
+          </form>
+          <datalist id="mi-places"></datalist>
+        </div>
+        <div>
+          <h3 class="sub-h">Overnight trip (per diem)</h3>
+          <form id="pd-form" class="asset-form">
+            <label>Left <input id="pd-start" class="input" type="date" required></label>
+            <label>Got back <input id="pd-end" class="input" type="date" required></label>
+            <label>For <select id="pd-biz" class="select" required></select></label>
+            <label>Where <input id="pd-loc" class="input" placeholder="e.g. State Cup, Tulsa OK" required></label>
+            <label>Meals per day (M&amp;IE) <input id="pd-rate" class="input" type="number" min="1" step="1"></label>
+            <div class="filters wide"><button class="btn" type="submit">Add trip</button>
+              <a class="small" href="https://www.gsa.gov/travel/plan-book/per-diem-rates" target="_blank" rel="noopener">Look up a city's rate</a></div>
+          </form>
+          <p class="muted small">First and last days count 75%, and meals are 50% deductible. Lodging can't use per diem when you're self-employed: keep the hotel receipt.</p>
+          <div id="pd-list"></div>
+        </div>
+      </div>
+      <h3 class="sub-h">Trips this year</h3>
+      <div class="chart-wrap short"><canvas id="chart-miles" aria-label="Business miles by month" role="img"></canvas></div>
+      <div class="table-scroll"><table id="mi-table" class="data"></table></div>
+      <form id="mi-prefs" class="filters mi-prefs">
+        <label class="small muted">Rate this year, cents per mile <input id="mi-rate" class="input short-input" type="number" min="1" max="200" step="0.5"></label>
+        <label class="small muted">Default meals per day <input id="mi-mie" class="input short-input" type="number" min="1" step="1"></label>
+        <button class="btn" type="submit">Save</button>
+      </form>
+    </div>
+
+    <div class="card" data-feature="business">
+      <div class="card-head"><div><h2>Your businesses</h2>
+        <p class="card-sub">Each one gets its own profit and loss. Tag transactions on the Transactions tab, or add a rule in Settings so a client's deposits are tagged automatically.</p></div></div>
+      <div id="biz-list"></div>
+      <form id="biz-form" class="asset-form">
+        <label>Name <input id="biz-name" class="input" placeholder="e.g. Northwind Consulting LLC" required></label>
+        <label>Type <select id="biz-kind" class="select"><option value="llc">Single-member LLC</option><option value="sole_prop">Sole proprietor</option><option value="s_corp">S corporation</option><option value="side_gig">Side income</option></select></label>
+        <label>EIN <input id="biz-ein" class="input" placeholder="optional"></label>
+        <button class="btn btn-primary" type="submit">Add business</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ----------------------------- Investments ---------------------------- -->
+  <section id="view-investments" class="view" hidden>
+    <div class="tiles">
+      <div class="tile"><div class="tile-label">Invested</div><div class="tile-value" id="i-total">—</div><div class="tile-delta" id="i-accts"></div></div>
+      <div class="tile"><div class="tile-label">Change over range</div><div class="tile-value" id="i-change">—</div><div class="tile-delta">includes money you added</div></div>
+      <div class="tile"><div class="tile-label">Gain vs what you paid</div><div class="tile-value" id="i-gain">—</div><div class="tile-delta" id="i-gain-sub"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Investment value over time</h2><p class="card-sub">All brokerage, retirement and crypto accounts together.</p></div>
+        <div class="filters" id="i-range" role="group" aria-label="Time range">
+          <button class="chip" data-days="30">Month</button>
+          <button class="chip" data-days="90">Quarter</button>
+          <button class="chip is-active" data-days="365">Year</button>
+          <button class="chip" data-days="730">2 years</button>
+          <button class="chip" data-days="1825">5 years</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-invest" aria-label="Investment value over time" role="img"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>What you own, by type</h2><p class="card-sub" id="i-type-sub"></p></div></div>
+      <div class="chart-wrap short"><canvas id="chart-invest-type" aria-label="Investments by type" role="img"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Holdings</h2><p class="card-sub">Pulled from your brokerage through Plaid where it's supported. Gains need a cost basis, which some 401(k) plans don't report.</p></div>
+        <button class="btn" id="i-refresh">Refresh prices</button>
+      </div>
+      <div class="table-scroll"><table id="i-holdings"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Track an account Plaid can't reach</h2>
+        <p class="card-sub">Create an account, then add each holding. Prices update daily from Yahoo Finance; use tickers like VTI, FXAIX, or BTC-USD for crypto. Set shares to 0 to remove a holding.</p></div></div>
+      <form id="i-acct-form" class="filters">
+        <input id="i-acct-name" class="input" placeholder="Account name, e.g. Coinbase" required>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+      <form id="i-hold-form" class="asset-form" style="margin-top:14px">
+        <label>Account <select id="i-hold-acct" class="select" required></select></label>
+        <label>Ticker <input id="i-hold-ticker" class="input" placeholder="VTI" required></label>
+        <label>Shares <input id="i-hold-qty" class="input" type="number" step="any" min="0" required></label>
+        <label>Total cost basis <input id="i-hold-basis" class="input" type="number" step="any" min="0" placeholder="optional"></label>
+        <label>Price per share <input id="i-hold-price" class="input" type="number" step="any" min="0" placeholder="auto"></label>
+        <button class="btn btn-primary" type="submit">Save holding</button>
+      </form>
+    </div>
+
+    <div class="card" id="api-card">
+      <div class="card-head"><div><h2>Share positions with your other apps</h2>
+        <p class="card-sub">A read-only API so another app on this computer, like a stock evaluator, can see what you hold. It can't change anything here. Keep the token private; regenerate it to cut off every app using the old one.</p></div></div>
+      <div class="filters">
+        <input id="api-token" class="input token" readonly aria-label="API token">
+        <button class="btn" id="api-show">Show</button>
+        <button class="btn" id="api-copy">Copy</button>
+        <button class="btn" id="api-regen">Regenerate</button>
+      </div>
+      <pre class="code" id="api-example"></pre>
+    </div>
+  </section>
+
+
+  <!-- ---------------------------- Transactions ---------------------------- -->
+  <!-- ------------------------------- Reports ------------------------------ -->
+  <section id="view-reports" class="view" hidden>
+    <div class="filters b-switch sub-switch" role="tablist" aria-label="Report type">
+      <button class="chip is-active" role="tab" data-sub="statements" data-feature="statements">Statements</button>
+      <button class="chip" role="tab" data-sub="trends" data-feature="trends">Trends</button>
+      <button class="chip" role="tab" data-sub="compare" data-feature="peers">People my age</button>
+    </div>
+    <div id="reports-statements" class="view-sub" data-feature="statements">
+    <div class="card">
+      <div class="card-head">
+        <div><h2 id="ls-title">Statements</h2>
+          <p class="card-sub" id="ls-sub">Your month as an accountant would show it. Money moved between your own accounts is listed apart and never counted as income or spending.</p></div>
+        <div class="filters">
+          <select id="ls-period" class="select" aria-label="Period">
+            <option value="month">Monthly</option><option value="year">Yearly (12 months)</option>
+          </select>
+          <button class="btn btn-icon" id="ls-prev" aria-label="Previous month">‹</button>
+          <select id="ls-month" class="select" aria-label="Month"></select>
+          <input id="ls-end" class="input" type="date" aria-label="12 months ending on" title="12 months ending on this day" hidden>
+          <button class="btn btn-icon" id="ls-next" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <div class="filters" role="tablist" aria-label="Statement">
+        <button class="chip is-active" role="tab" data-lsview="income">Income statement</button>
+        <button class="chip" role="tab" data-lsview="balance">Balance sheet</button>
+        <button class="chip" role="tab" data-lsview="close" id="ls-close-chip">Month-end close</button>
+        <select id="ls-scope" class="select" aria-label="Personal or business" data-feature="business">
+          <option value="all">Personal and business</option><option value="personal">Personal only</option><option value="business">Business only</option>
+        </select>
+      </div>
+      <div id="ls-lock" class="ls-lock" hidden></div>
+      <div id="ls-income" class="ls-pane">
+        <div class="cf-totals" id="ls-inc-totals"></div>
+        <div class="table-scroll"><table id="ls-inc-table" class="data ls-table"></table></div>
+        <div id="ls-inc-months-wrap" hidden>
+          <h3 class="sub-h">Month by month</h3>
+          <div class="table-scroll"><table id="ls-inc-months" class="data ls-table"></table></div>
+        </div>
+        <h3 class="sub-h">Moved between your accounts (not counted)</h3>
+        <div class="table-scroll"><table id="ls-moved" class="data ls-table"></table></div>
+      </div>
+      <div id="ls-balance" class="ls-pane" hidden>
+        <div class="cf-totals" id="ls-bs-totals"></div>
+        <div class="table-scroll"><table id="ls-bs-table" class="data ls-table"></table></div>
+        <h3 class="sub-h" id="ls-bs-trend-title">Net worth at each month-end</h3>
+        <div class="table-scroll"><table id="ls-bs-trend" class="data ls-table"></table></div>
+      </div>
+      <div id="ls-close" class="ls-pane" hidden>
+        <p class="card-sub">Closing a month locks it: its transactions can't be re-categorized, split, re-dated or deleted, by you, your rules or a bank sync, until you reopen it. Notes still work. Before closing, it helps to reconcile each account and clear anything left in Other.</p>
+        <div id="ls-months" class="ls-months"></div>
+      </div>
+    </div>
+    </div>
+
+    <div id="reports-trends" class="view-sub" data-feature="trends" hidden>
+    <div class="card" data-feature="trends">
+      <div class="card-head">
+        <div><h2>Recurring money</h2>
+          <p class="card-sub">Everything that comes in or goes out on a steady schedule: paychecks, client payments, bills, loan payments and subscriptions. Found from your transactions after two or three repeats. Moving money between your own accounts is left out.</p></div>
+        <div class="filters" id="rec-filter" role="group" aria-label="Show">
+          <button class="chip is-active" data-dir="all">All</button>
+          <button class="chip" data-dir="in">Money in</button>
+          <button class="chip" data-dir="out">Money out</button>
+        </div>
+      </div>
+      <div class="cf-totals" id="rec-totals"></div>
+      <div class="table-scroll"><table id="rec-table" class="data rec-table"></table></div>
+      <details class="data-table" id="rec-stopped-wrap" hidden><summary id="rec-stopped-sum"></summary><div class="table-scroll"><table id="rec-stopped" class="data rec-table"></table></div></details>
+    </div>
+
+    <div class="card" data-feature="trends">
+      <div class="card-head"><div><h2>Coming up in the next 30 days</h2>
+        <p class="card-sub">Expected from the schedule each one has kept so far. Amounts that change every time use the typical amount.</p></div></div>
+      <div id="rec-upcoming" class="fc-events"></div>
+    </div>
+
+    <div class="card" data-feature="trends">
+      <div class="card-head">
+        <div><h2>Spending over time</h2>
+          <p class="card-sub" id="st-sub">Spending each month, split into the recurring part and everything else. This month is so far.</p></div>
+        <div class="filters" id="st-range" role="group" aria-label="How far back">
+          <button class="chip" data-months="6">6 months</button>
+          <button class="chip is-active" data-months="12">12 months</button>
+          <button class="chip" data-months="24">2 years</button>
+        </div>
+      </div>
+      <div class="cf-totals" id="st-totals"></div>
+      <div class="chart-wrap"><canvas id="chart-spend-trend" aria-label="Spending by month, recurring and other" role="img"></canvas></div>
+      <h3 class="sub-h">By category</h3>
+      <p class="card-sub">The last 3 months against your 12-month normal. Pace is where this month ends up if you keep going like this.</p>
+      <div class="table-scroll"><table id="st-cats" class="data"></table></div>
+    </div>
+    </div>
+    <div id="reports-compare" class="view-sub" data-feature="peers" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Compared with people your age</h2>
+          <p class="card-sub" id="pe-sub">Your household next to the Federal Reserve's Survey of Consumer Finances. Your numbers are worked out on your server and never sent anywhere.</p></div>
+      </div>
+      <form id="pe-ask" class="asset-form" hidden>
+        <label>Year you were born <input id="pe-year" class="input" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1985" required></label>
+        <label>ZIP code (optional) <input id="pe-zip" class="input" inputmode="numeric" maxlength="10" placeholder="08540" autocomplete="postal-code"></label>
+        <button class="btn btn-primary" type="submit">Compare</button>
+        <p class="card-sub wide">The ZIP code adds a comparison with your state. Both are kept on your Profile, and each person who signs in sets their own.</p>
+      </form>
+      <div id="pe-list" class="pe-list"></div>
+      <details class="pe-sources"><summary>Where these numbers come from</summary><ul id="pe-sources"></ul>
+        <p class="card-sub">Surveys count a household's money together, grouped by the age of one person in it, so your comparison uses your household's accounts and your own age. Survey figures are from 2022, raised for inflation to 2024 dollars.</p></details>
+    </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------ Documents ---------------------------- -->
+  <section id="view-documents" class="view" hidden>
+    <div class="card" data-feature="w2" id="w2-card">
+      <div class="card-head">
+        <div><h2>Your W-2</h2>
+          <p class="card-sub">Your real pay, withholding, 401(k) and health benefits, so the Tax helper and the Go independent planner stop guessing. Steward reads the form on your own server and sends it nowhere. Your Social Security number, name and address are never kept, and the upload is deleted once it's read.</p></div>
+        <div class="filters">
+          <label class="btn btn-primary" for="w2-file">Read a W-2 (PDF or photo)</label>
+          <input id="w2-file" type="file" accept="application/pdf,image/*" hidden>
+          <button class="btn" id="w2-type" type="button">Type it in</button>
+        </div>
+      </div>
+      <div id="w2-apply"></div>
+      <div id="w2-years"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Document vault</h2>
+          <p class="card-sub">Tax forms, policies, contracts and IDs, kept on your server with everything else and included in encrypted backups. Give anything that expires a date and Steward reminds you ahead of time.</p></div>
+        <div class="filters">
+          <input id="doc-q" class="input" type="search" placeholder="Search documents">
+          <select id="doc-kind" class="select" aria-label="Kind"></select>
+        </div>
+      </div>
+      <div id="doc-expiring"></div>
+      <div id="doc-list" class="doc-list"></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h2>Add documents</h2><p class="card-sub">PDF, photo, Word, Excel or text, up to 25 MB each. Leave the file out to just record a renewal date.</p></div></div>
+        <form id="doc-form" class="asset-form">
+          <label class="wide">Files <input id="doc-files" class="input" type="file" multiple accept="application/pdf,image/*,.docx,.xlsx,.txt,.csv"></label>
+          <label>Name <input id="doc-title" class="input" placeholder="e.g. 2026 W-2 Acme Corp"></label>
+          <label>Kind <select id="doc-kind-new" class="select"></select></label>
+          <label>From <input id="doc-issuer" class="input" placeholder="employer, client, insurer"></label>
+          <label>Tax year <input id="doc-year" class="input" type="number" min="1950" max="2100" step="1"></label>
+          <label>Expires <input id="doc-expires" class="input" type="date"></label>
+          <label>Remind me, days ahead <input id="doc-remind" class="input" type="number" min="0" max="365" step="1" value="30"></label>
+          <label class="wide">Notes <input id="doc-notes" class="input" placeholder="policy number, where the original is"></label>
+          <div class="filters wide"><button class="btn btn-primary" type="submit">Save to vault</button></div>
+        </form>
+        <p class="rc-drop muted small">Or drop files anywhere on this card.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Tax forms for <span id="doc-chk-year"></span></h2>
+          <p class="card-sub">What Steward expects from your paychecks and the people who paid your businesses $600 or more. A form counts once it's in the vault with that tax year.</p></div></div>
+        <div id="doc-checklist"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------- Ask -------------------------------- -->
+  <section id="view-ask" class="view" hidden>
+    <div class="card ask-card">
+      <div class="card-head">
+        <div><h2>Ask Steward</h2>
+          <p class="card-sub">Ask about your money in plain English. Claude looks up the numbers in your data and answers. Each question sends the figures it looks up to Anthropic's API; bank logins, passwords and sign-ins never leave the server.</p></div>
+        <button class="btn" id="ask-clear" type="button">New conversation</button>
+      </div>
+      <div id="ask-log" class="ask-log" aria-live="polite"></div>
+      <div id="ask-ideas" class="filters ask-ideas"></div>
+      <form id="ask-form" class="ask-form">
+        <textarea id="ask-q" class="input" rows="2" placeholder="e.g. How many business miles did I drive this year?" required></textarea>
+        <button class="btn btn-primary" type="submit" id="ask-send">Ask</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-transactions" class="view" hidden>
+    <div class="card" id="tf-card" data-feature="transfers" hidden>
+      <div class="card-head">
+        <div><h2>Possible transfers</h2>
+          <p class="card-sub" id="tf-sub">The same amount left one of your accounts and arrived in another within a few days. Confirm and both sides are kept out of income and spending.</p></div>
+      </div>
+      <div id="tf-list" class="tf-list"></div>
+    </div>
+    <div class="card" id="rc-card" data-feature="receipts">
+      <div class="card-head">
+        <div><h2>Receipts</h2>
+          <p class="card-sub" id="rc-sub">Upload photos or PDFs of receipts. Steward reads the store, date and total, and attaches each receipt to the matching transaction.</p></div>
+        <div class="filters">
+          <label class="btn btn-primary file-btn">Upload receipts<input id="rc-file" type="file" accept="image/*,application/pdf" multiple></label>
+        </div>
+      </div>
+      <div class="rc-tabs filters">
+        <button class="chip" aria-pressed="true" data-rc-filter="unmatched">Needs a match</button>
+        <button class="chip" aria-pressed="false" data-rc-filter="all">All receipts</button>
+      </div>
+      <div id="rc-list" class="rc-list"></div>
+      <p class="rc-drop muted small" id="rc-drop">Or drop receipt files anywhere on this card.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Transactions</h2><p class="card-sub" id="tx-count"></p></div>
+        <div class="filters" id="tx-filters">
+          <input id="tx-q" class="input" type="search" placeholder="Search merchant or memo">
+          <select id="tx-category" class="select" aria-label="Category"></select>
+          <select id="tx-account" class="select" aria-label="Account"></select>
+          <select id="tx-business" class="select" aria-label="Business or personal" data-feature="business" hidden></select>
+          <button id="tx-flagged" class="btn tx-flagged-btn" type="button" aria-pressed="false" title="Show transactions you flagged to review" hidden>⚑ Flagged <span id="tx-flagged-n"></span></button>
+          <button id="tx-more" class="btn" type="button" aria-expanded="false" aria-controls="tx-panel">Filters<span id="tx-more-n" class="tx-more-n" hidden></span></button>
+          <a id="tx-csv" class="btn" href="/api/export.csv" title="Downloads the transactions these filters show">Export CSV</a>
+        </div>
+      </div>
+      <div id="tx-panel" class="tx-panel" hidden>
+        <fieldset class="tx-f tx-f-dates">
+          <legend>Dates</legend>
+          <select id="tx-range" class="select" aria-label="Date range">
+            <option value="">Any time</option>
+            <option value="this-month">This month</option>
+            <option value="last-month">Last month</option>
+            <option value="30d">Last 30 days</option>
+            <option value="90d">Last 90 days</option>
+            <option value="this-year">This year</option>
+            <option value="last-year">Last year</option>
+            <option value="custom">Custom dates</option>
+          </select>
+          <div class="tx-f-pair">
+            <label>From <input id="tx-start" class="input" type="date"></label>
+            <label>To <input id="tx-end" class="input" type="date"></label>
+          </div>
+        </fieldset>
+        <fieldset class="tx-f">
+          <legend>Amount</legend>
+          <div class="tx-f-pair">
+            <label>At least <input id="tx-min" class="input" type="text" inputmode="decimal" placeholder="$0"></label>
+            <label>At most <input id="tx-max" class="input" type="text" inputmode="decimal" placeholder="No limit"></label>
+          </div>
+          <div class="tx-f-pair">
+            <select id="tx-direction" class="select" aria-label="Money in or out">
+              <option value="">Money in and out</option>
+              <option value="out">Money out (spending)</option>
+              <option value="in">Money in (deposits)</option>
+            </select>
+          </div>
+        </fieldset>
+        <fieldset class="tx-f">
+          <legend>Status</legend>
+          <select id="tx-status" class="select" aria-label="Status">
+            <option value="">Any status</option>
+            <option value="flagged">Flagged to review</option>
+            <option value="uncategorized">Needs a category</option>
+            <option value="set_by_me">Category set by me</option>
+            <option value="pending">Pending</option>
+            <option value="posted">Posted (not pending)</option>
+            <option value="uncleared">Not cleared yet</option>
+            <option value="cleared">Cleared or reconciled</option>
+            <option value="reconciled">Reconciled</option>
+            <option value="receipt">Has a receipt</option>
+            <option value="no_receipt">No receipt</option>
+            <option value="split">Split</option>
+            <option value="note">Has a note</option>
+          </select>
+        </fieldset>
+        <fieldset class="tx-f tx-f-cats">
+          <legend>Categories <span class="muted small">(pick as many as you like)</span></legend>
+          <input id="tx-cat-find" class="input" type="search" placeholder="Find a category" aria-label="Find a category">
+          <div id="tx-cats" class="tx-cats"></div>
+        </fieldset>
+        <div class="tx-panel-foot">
+          <button id="tx-clear" class="btn" type="button">Clear all filters</button>
+          <button id="tx-done" class="btn btn-primary" type="button">Done</button>
+        </div>
+      </div>
+      <div id="tx-active" class="tx-active" hidden></div>
+      <div id="tx-list" class="tx-list"></div>
+      <div class="pager"><button id="tx-prev" class="btn">Previous</button><span id="tx-page" class="muted small"></span><button id="tx-next" class="btn">Next</button></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------ Accounts ------------------------------ -->
+  <section id="view-accounts" class="view" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Linked accounts</h2><p class="card-sub" id="acct-sub"></p></div>
+        <div class="filters">
+          <button id="link-btn" class="btn btn-primary">Link a bank</button>
+          <button id="demo-btn" class="btn">Load demo data</button>
+        </div>
+      </div>
+      <div id="dup-note" class="dup-note" hidden></div>
+      <div id="acct-list"></div>
+    </div>
+
+    <div class="card" data-feature="reconcile" id="rcn-card" hidden>
+      <div class="card-head">
+        <div><h2 id="rcn-title">Reconcile</h2>
+          <p class="card-sub" id="rcn-sub">Type the numbers from your statement, then tick each transaction the statement lists. When the difference reaches $0.00, Steward matches the bank to the penny.</p></div>
+        <button class="btn" id="rcn-close">Close</button>
+      </div>
+      <form id="rcn-form" class="asset-form">
+        <label id="rcn-start-wrap">Statement starts <input id="rcn-start" class="input" type="date"></label>
+        <label>Statement ends <input id="rcn-date" class="input" type="date" required></label>
+        <label id="rcn-begin-wrap"><span id="rcn-begin-label">Beginning balance</span> <input id="rcn-begin" class="input" type="number" step="0.01"></label>
+        <label><span id="rcn-end-label">Ending balance</span> <input id="rcn-end" class="input" type="number" step="0.01" required></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit" id="rcn-go">Start</button><span class="muted small" id="rcn-note"></span></div>
+      </form>
+      <div id="rcn-work" hidden>
+        <div class="cf-totals" id="rcn-totals"></div>
+        <div class="filters">
+          <button class="btn" id="rcn-all">Tick all posted</button>
+          <button class="btn" id="rcn-none">Untick all</button>
+          <button class="btn btn-primary" id="rcn-finish">Finish</button>
+          <button class="btn" id="rcn-cancel">Start over</button>
+        </div>
+        <div id="rcn-list" class="rcn-list"></div>
+      </div>
+      <div id="rcn-history"></div>
+    </div>
+
+    <div class="card" data-feature="imports" id="imp-card">
+      <div class="card-head">
+        <div><h2>Import a statement</h2>
+          <p class="card-sub">For a bank or card Plaid can't reach, or history older than Plaid gives. Download OFX, QFX or CSV from the bank's website (PDF works when it has text in it). Nothing is saved until you check the preview, duplicates are skipped, and each import can be undone.</p></div>
+        <label class="btn btn-primary file-btn">Choose a file<input id="imp-file" type="file" accept=".ofx,.qfx,.qbo,.csv,.txt,.pdf,application/pdf,text/csv"></label>
+      </div>
+      <div id="imp-preview" hidden>
+        <div class="cf-totals" id="imp-totals"></div>
+        <form id="imp-form" class="asset-form">
+          <label>Into <select id="imp-account" class="select"></select></label>
+          <label class="imp-new">New account name <input id="imp-name" class="input" placeholder="e.g. Credit union savings"></label>
+          <label class="imp-new">Type <select id="imp-type" class="select"><option value="depository|checking">Checking</option><option value="depository|savings">Savings</option><option value="credit|credit card">Credit card</option><option value="loan|loan">Loan</option></select></label>
+          <label class="imp-new">Last 4 digits <input id="imp-mask" class="input" maxlength="4" inputmode="numeric"></label>
+          <label>Balance at the end <input id="imp-balance" class="input" type="number" step="0.01" placeholder="from the statement"></label>
+          <label class="check"><input type="checkbox" id="imp-flip"> Flip signs (charges show as positive in this file)</label>
+          <div class="filters wide"><button class="btn btn-primary" type="submit" id="imp-go">Import</button><button class="btn" type="button" id="imp-cancel">Cancel</button><span class="muted small" id="imp-note"></span></div>
+        </form>
+        <div class="table-scroll imp-rows"><table id="imp-table" class="data"></table></div>
+      </div>
+      <h3 class="sub-h">Past imports</h3>
+      <div id="imp-history"></div>
+    </div>
+
+    <div class="card" data-feature="assets">
+      <div class="card-head">
+        <div><h2>Add a house, car or other asset</h2>
+        <p class="card-sub">For things no bank reports. A yearly change keeps the value moving between your updates: a house might gain 3% a year, a car lose 15%. Debts you add here (a family loan, say) count against net worth.</p></div>
+      </div>
+      <form id="asset-form" class="asset-form">
+        <label>Kind
+          <select id="asset-kind" class="select">
+            <option value="home">Home / real estate</option>
+            <option value="vehicle">Vehicle</option>
+            <option value="other">Other asset</option>
+            <option value="debt">Debt not at a linked bank</option>
+          </select>
+        </label>
+        <label>Name <input id="asset-name" class="input" placeholder="e.g. Home" required></label>
+        <label id="asset-address-wrap">Address <input id="asset-address" class="input" placeholder="Street, city, state ZIP"></label>
+        <label>Value today <input id="asset-value" class="input" type="number" min="0" step="1" placeholder="$"></label>
+        <label>Owned since <input id="asset-acquired" class="input" type="date"></label>
+        <label>Yearly change % <input id="asset-rate" class="input" type="number" step="0.1" value="3"></label>
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+      <p class="card-sub" id="asset-hint"></p>
+    </div>
+  </section>
+
+  <!-- ------------------------------ Settings ----------------------------- -->
+  <!-- ------------------------------ Profile ---------------------------- -->
+  <section id="view-profile" class="view" hidden>
+    <div class="card" id="profile-card">
+      <div class="card-head"><div><h2>Your profile</h2>
+        <p class="card-sub" id="pf-sub">About you, not the household. Settings for the whole household are under Settings.</p></div></div>
+      <form id="pf-form" class="asset-form">
+        <label id="pf-name-wrap">Your name <input id="pf-name" class="input" maxlength="60" autocomplete="name"></label>
+        <label>Year you were born <input id="pf-year" class="input" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1985"></label>
+        <label>ZIP code <input id="pf-zip" class="input" inputmode="numeric" maxlength="10" placeholder="08540" autocomplete="postal-code"><small id="pf-state" class="muted"></small></label>
+        <button class="btn btn-primary" type="submit">Save</button>
+        <p class="card-sub wide">Your birth year sets the age group on Reports &gt; People my age, and your ZIP code adds your state. Only the year and ZIP are kept, and they stay on your server.</p>
+      </form>
+      <div id="pf-status" class="small"></div>
+    </div>
+
+    <div class="card" id="me-card" hidden>
+      <div class="card-head"><div><h2>Your sign-in</h2><p class="card-sub" id="me-sub"></p></div>
+        <button class="btn" id="me-logout">Sign out</button></div>
+      <h3 class="sub-h">Two-step sign-in</h3>
+      <div id="tfa"></div>
+      <h3 class="sub-h">Change password</h3>
+      <form id="pw-form" class="asset-form">
+        <label>Current password <input id="pw-cur" class="input" type="password" autocomplete="current-password" required></label>
+        <label>New password <input id="pw-new" class="input" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button class="btn" type="submit">Change password</button>
+      </form>
+    </div>
+
+  </section>
+
+  <section id="view-settings" class="view" hidden>
+    <div class="card">
+      <div class="card-head"><div><h2>About and disclaimer</h2>
+        <p class="card-sub" id="disclaimer-when"></p></div>
+        <button class="btn" id="disclaimer-again" type="button" hidden>Show it again when I open Steward</button></div>
+    <p>Steward is free, source-available software for noncommercial use, provided <strong>as is, with no warranty</strong>. It is not financial, investment, tax or legal advice, and its figures (balances, budgets, forecasts, tax estimates, debt plans) can be wrong or out of date.</p>
+    <p>You are responsible for checking anything important with your bank, a tax professional or a financial advisor, and for securing the computer or server Steward runs on. The authors are not liable for any loss of money or data, missed payments, tax penalties, or problems with Plaid, your bank or any other service.</p>
+    <p class="card-sub">Full text: <a href="https://github.com/soundmanj2005/steward/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">DISCLAIMER.md</a> · License: PolyForm Noncommercial 1.0.0. Tracking your own business is fine; selling Steward or offering it as a service is not.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>License</h2>
+        <p class="card-sub">Everyone can get a free license key at <a href="https://licensing.soundmanj.xyz" target="_blank" rel="noopener">licensing.soundmanj.xyz</a>. Keys cover personal and noncommercial use, including tracking your own business's income and expenses. Making money from Steward itself, such as selling it or offering it as a service, isn't allowed, and no commercial licenses are offered at this time.</p></div></div>
+      <div id="license-box"><p class="card-sub">Checking…</p></div>
+    </div>
+
+    <div class="card" id="tz-card">
+      <div class="card-head"><div><h2>Time zone</h2>
+        <p class="card-sub">Steward uses it for "today", the daily sync hour, bill due dates and the monthly digest.</p></div></div>
+      <form id="tz-form" class="asset-form notify-form">
+        <label class="wide">Time zone <select id="tz-select" class="select"></select>
+          <small class="muted" id="tz-hint"></small></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Save</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Features</h2>
+        <p class="card-sub">Turn off anything you don't use. Its tab, cards and alerts disappear, and its data is kept for when you turn it back on. Accounts, transactions and the dashboard are always on.</p></div></div>
+      <div id="feature-list" class="switch-list"></div>
+    </div>
+
+    <div class="card" data-feature="alerts">
+      <div class="card-head"><div><h2>Alerts</h2>
+        <p class="card-sub">Checked after every sync. New alerts show under the bell, and can also go to your phone or email.</p></div></div>
+      <div id="alert-switches" class="switch-list"></div>
+      <form id="notify-form" class="asset-form notify-form">
+        <label>Low balance below <input id="set-low" class="input" type="number" min="0" step="1"></label>
+        <label>Large purchase from <input id="set-large" class="input" type="number" min="0" step="1"></label>
+        <label class="wide">Phone push with ntfy <input id="set-ntfy" class="input" placeholder="https://ntfy.sh/a-long-random-topic-only-you-know" inputmode="url">
+          <small class="muted">Install the free ntfy app, subscribe to a topic name nobody could guess, and paste its address here. A self-hosted ntfy on Unraid works too.</small></label>
+        <label class="wide">Email alerts to <input id="set-email" class="input" type="email" placeholder="you@example.com">
+          <small class="muted" id="email-hint"></small></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Save alert settings</button><button class="btn" type="button" id="notify-test">Send a test alert</button></div>
+      </form>
+    </div>
+
+    <div class="card" data-feature="digest" id="digest-card">
+      <div class="card-head"><div><h2>Monthly digest</h2>
+        <p class="card-sub">Last month on one page by email: spending, net worth, your businesses, taxes, bills, documents and the go-independent plan. Sent once a month at the daily sync hour.</p></div></div>
+      <form id="digest-form" class="asset-form notify-form">
+        <label>Send on day <input id="dg-day" class="input" type="number" min="1" max="28" step="1"></label>
+        <label class="wide">Send to <input id="dg-to" class="input" type="email" placeholder="blank = the alert email above">
+          <small class="muted" id="dg-hint"></small></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Save</button><button class="btn" type="button" id="dg-preview">Preview last month</button><button class="btn" type="button" id="dg-send">Send it now</button></div>
+      </form>
+    </div>
+
+    <div class="card" data-feature="assistant" id="assistant-card">
+      <div class="card-head"><div><h2>Ask Steward</h2>
+        <p class="card-sub">Questions about your data, answered by Claude with your own API key from <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. You pay Anthropic per question, usually a few cents. Without a key the Ask tab stays hidden.</p></div></div>
+      <form id="as-form" class="asset-form notify-form">
+        <label class="wide">API key <input id="as-key" class="input" type="password" autocomplete="off" placeholder="sk-ant-...">
+          <small class="muted" id="as-hint"></small></label>
+        <label>Model <select id="as-model" class="select"></select></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Save</button><button class="btn" type="button" id="as-remove" hidden>Remove key</button></div>
+      </form>
+    </div>
+
+    <div class="card" data-feature="milestones">
+      <div class="card-head"><div><h2>Net worth milestones</h2>
+        <p class="card-sub">Amounts to celebrate, separated by commas.</p></div></div>
+      <form id="milestone-form" class="filters">
+        <input id="set-milestones" class="input grow" placeholder="100000, 250000, 500000, 1000000">
+        <button class="btn btn-primary" type="submit">Save</button>
+      </form>
+    </div>
+
+    <div class="card" id="categories-card">
+      <div class="card-head">
+        <div><h2>Categories</h2>
+        <p class="card-sub">Add your own, put them under a group, rename or remove any of them. You can also add one straight from any category dropdown with "+ Add new category…".</p></div>
+        <button class="btn btn-primary" type="button" id="cat-add">+ Add category</button>
+      </div>
+      <div id="cat-list" class="cat-list"></div>
+    </div>
+
+    <div class="card" id="rules-card">
+      <div class="card-head">
+        <div><h2>Rules</h2>
+        <p class="card-sub">Each rule looks for text in the merchant or description, and can also check the account, money in or out, and the amount. When it matches it sets a category, tags a business, or both. Rules beat the built-in guesses; a category you set by hand on one transaction always wins. Higher priority goes first, then the most specific rule.</p></div>
+      </div>
+      <form id="rule-form" class="asset-form rule-form">
+        <label>When the description <select id="rule-match" class="select">
+          <option value="contains">contains</option><option value="starts">starts with</option><option value="exact">is exactly</option><option value="regex">matches pattern (regex)</option></select></label>
+        <label>Text <input id="rule-pattern" class="input" placeholder="e.g. kroger"></label>
+        <label>Account <select id="rule-account" class="select"></select></label>
+        <label>Money <select id="rule-direction" class="select"><option value="any">in or out</option><option value="out">going out</option><option value="in">coming in</option></select></label>
+        <label>Amount from <input id="rule-min" class="input" type="number" min="0" step="0.01" placeholder="any"></label>
+        <label>to <input id="rule-max" class="input" type="number" min="0" step="0.01" placeholder="any"></label>
+        <label>Set category <select id="rule-category" class="select"></select></label>
+        <label data-feature="business">Tag business <select id="rule-business" class="select"></select></label>
+        <label>Priority <input id="rule-priority" class="input" type="number" step="1" value="0"></label>
+        <div class="filters wide"><button class="btn" type="button" id="rule-test">Test it</button><button class="btn btn-primary" type="submit" id="rule-save">Add rule</button><button class="btn" type="button" id="rule-cancel" hidden>Cancel</button></div>
+      </form>
+      <div id="rule-preview" class="rule-preview" hidden></div>
+      <div id="rule-list"></div>
+    </div>
+
+    <div class="card" id="people-card">
+      <div class="card-head"><div><h2>People and sign-in</h2>
+        <p class="card-sub" id="people-sub"></p></div></div>
+      <div id="people-list"></div>
+      <form id="people-form" class="asset-form">
+        <label>Sign-in name <input id="pp-user" class="input" autocomplete="off" placeholder="e.g. alex" required></label>
+        <label>Display name <input id="pp-name" class="input" placeholder="optional"></label>
+        <label>Password <input id="pp-pass" class="input" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label id="pp-role-wrap">Access <select id="pp-role" class="select"><option value="full">Full access</option><option value="readonly">Read-only</option><option value="owner">Owner</option></select></label>
+        <button class="btn btn-primary" type="submit" id="pp-save">Add person</button>
+      </form>
+    </div>
+
+    <div class="card" id="backup-card">
+      <div class="card-head"><div><h2>Backups</h2>
+        <p class="card-sub">A backup holds your whole database, its encryption key and your receipts, locked with a passphrase you choose (AES-256). It's safe to keep on a cloud drive or USB stick. Nobody can open it without the passphrase, including you, so write it down.</p></div></div>
+      <form id="backup-form" class="asset-form">
+        <label>Passphrase <input id="bk-pass" class="input" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label>Type it again <input id="bk-pass2" class="input" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button class="btn btn-primary" type="submit">Download encrypted backup</button>
+      </form>
+      <div id="backup-status" class="small"></div>
+    </div>
+
+    <div class="card" id="install-card">
+      <div class="card-head"><div><h2>Steward on your phone</h2>
+        <p class="card-sub" id="install-sub"></p></div>
+        <button class="btn btn-primary" id="install-btn" hidden>Install app</button></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="disclaimer-dialog" class="ask pay-dialog">
+  <form method="dialog">
+    <h2>Before you start: use at your own risk</h2>
+    <p>Steward is free, source-available software for noncommercial use, provided <strong>as is, with no warranty</strong>. It is not financial, investment, tax or legal advice, and its figures (balances, budgets, forecasts, tax estimates, debt plans) can be wrong or out of date.</p>
+    <p>You are responsible for checking anything important with your bank, a tax professional or a financial advisor, and for securing the computer or server Steward runs on. The authors are not liable for any loss of money or data, missed payments, tax penalties, or problems with Plaid, your bank or any other service.</p>
+    <p class="card-sub">Full text: <a href="https://github.com/soundmanj2005/steward/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">DISCLAIMER.md</a></p>
+    <div class="filters ask-actions disclaimer-actions">
+      <label class="check"><input type="checkbox" id="disclaimer-hide"> Do not show this again</label>
+      <button class="btn btn-primary" id="disclaimer-ok" type="submit">I understand and agree</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pay-dialog" class="ask pay-dialog">
+  <form id="pay-form" method="dialog">
+    <h2 id="pay-title"></h2>
+    <p id="pay-sub" class="card-sub"></p>
+    <div class="seg" role="radiogroup" aria-label="How it was paid">
+      <label><input type="radio" name="pay-mode" value="tx" checked> From my transactions</label>
+      <label><input type="radio" name="pay-mode" value="manual"> Not in my transactions</label>
+    </div>
+    <div id="pay-tx">
+      <input id="pay-search" class="input" type="search" placeholder="Search all payments by name">
+      <div id="pay-list" class="pay-list" role="radiogroup" aria-label="Payment"></div>
+    </div>
+    <div id="pay-manual" class="asset-form pay-manual" hidden>
+      <label>How you paid <select id="pay-method" class="select">
+        <option value="cash">Cash</option><option value="check">Check</option><option value="money order">Money order</option><option value="other">Other</option></select></label>
+      <label>Date paid <input id="pay-date" class="input" type="date"></label>
+      <label>Amount <input id="pay-amount" class="input" type="number" min="0" step="0.01" placeholder="$"></label>
+      <label class="wide">Note <input id="pay-note" class="input" placeholder="e.g. paid at the counter, receipt #2231"></label>
+    </div>
+    <p id="pay-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn" id="pay-cancel" type="button">Cancel</button><button class="btn btn-primary" id="pay-ok" type="submit">Mark paid</button></div>
+  </form>
+</dialog>
+
+<dialog id="rc-dialog" class="ask rc-dialog">
+  <div class="rc-view">
+    <div class="rc-image" id="rc-image"></div>
+    <form id="rc-form" class="rc-side">
+      <h2 id="rc-title">Receipt</h2>
+      <div class="asset-form rc-fields">
+        <label>Store <input id="rc-merchant" class="input"></label>
+        <label>Date <input id="rc-date" class="input" type="date"></label>
+        <label>Total <input id="rc-total" class="input" type="number" step="0.01" min="0"></label>
+        <label class="wide">Note <input id="rc-note" class="input" placeholder="e.g. work expense, warranty until 2028"></label>
+      </div>
+      <h3 class="rc-h">Transaction</h3>
+      <div id="rc-match"></div>
+      <div id="rc-pick" hidden>
+        <input id="rc-search" class="input" type="search" placeholder="Search all payments by name">
+        <div id="rc-cands" class="pay-list" role="radiogroup" aria-label="Transaction"></div>
+      </div>
+      <p id="rc-error" class="pay-error" hidden></p>
+      <div class="filters ask-actions">
+        <button class="btn btn-danger" id="rc-delete" type="button">Delete</button>
+        <button class="btn" id="rc-close" type="button">Close</button>
+        <button class="btn btn-primary" id="rc-save" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="alerts-dialog" class="ask alerts-dialog">
+  <div class="card-head"><div><h2>Alerts</h2></div>
+    <div class="filters"><button class="btn" id="alerts-read" type="button">Mark all read</button><button class="btn" id="alerts-close" type="button">Close</button></div></div>
+  <div id="alerts-list" class="alerts-list"></div>
+  <p class="muted small"><a href="#settings" id="alerts-settings">Choose which alerts you get</a></p>
+</dialog>
+
+
+<dialog id="split-dialog" class="ask pay-dialog">
+  <form id="split-form" method="dialog">
+    <h2 id="split-title">Split transaction</h2>
+    <p id="split-sub" class="card-sub"></p>
+    <div id="split-rows" class="split-rows"></div>
+    <div class="filters"><button class="btn" type="button" id="split-add">+ Add a piece</button><span id="split-left" class="muted small"></span></div>
+    <p id="split-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn btn-danger" id="split-remove" type="button">Remove split</button><button class="btn" id="split-cancel" type="button">Cancel</button><button class="btn btn-primary" type="submit">Save split</button></div>
+  </form>
+</dialog>
+
+<dialog id="w2-dialog" class="ask pay-dialog w2-dialog">
+  <form id="w2-form" method="dialog">
+    <h2 id="w2-d-title">Check your W-2</h2>
+    <p id="w2-d-sub" class="card-sub"></p>
+    <div id="w2-warn"></div>
+    <div class="asset-form">
+      <label>Tax year <input id="w2-year" class="input" type="number" min="2000" max="2100" step="1" required></label>
+      <label>Employer (box c) <input id="w2-employer" class="input" placeholder="Acme Corp"></label>
+      <label>Employer ID (box b) <input id="w2-ein" class="input" placeholder="12-3456789"></label>
+    </div>
+    <div class="asset-form" id="w2-boxes"></div>
+    <h3 class="sub-h">Box 12</h3>
+    <div id="w2-box12" class="w2-rows"></div>
+    <label class="check"><input type="checkbox" id="w2-retirement"> Box 13: Retirement plan is ticked</label>
+    <h3 class="sub-h">State and local (boxes 15 to 20)</h3>
+    <div id="w2-states" class="w2-rows"></div>
+    <div class="filters"><button class="btn" type="button" id="w2-add-state">+ Another state</button></div>
+    <label class="check" id="w2-keep-wrap" hidden><input type="checkbox" id="w2-keep"> Also keep the file in the Document vault (the file itself shows your full Social Security number)</label>
+    <p id="w2-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn btn-danger" id="w2-delete" type="button" hidden>Delete</button><button class="btn" id="w2-cancel" type="button">Cancel</button><button class="btn btn-primary" type="submit">Save W-2</button></div>
+  </form>
+</dialog>
+
+<dialog id="doc-dialog" class="ask pay-dialog">
+  <form id="doc-edit" method="dialog">
+    <h2 id="doc-d-title">Document</h2>
+    <div class="asset-form">
+      <label class="wide">Name <input id="dd-title" class="input" required></label>
+      <label>Kind <select id="dd-kind" class="select"></select></label>
+      <label>From <input id="dd-issuer" class="input"></label>
+      <label>Tax year <input id="dd-year" class="input" type="number" min="1950" max="2100"></label>
+      <label>Expires <input id="dd-expires" class="input" type="date"></label>
+      <label>Remind me, days ahead <input id="dd-remind" class="input" type="number" min="0" max="365"></label>
+      <label class="wide">Notes <input id="dd-notes" class="input"></label>
+      <label class="wide">Replace the file <input id="dd-file" class="input" type="file" accept="application/pdf,image/*,.docx,.xlsx,.txt,.csv"></label>
+    </div>
+    <p id="dd-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn btn-danger" id="dd-delete" type="button">Delete</button><button class="btn" id="dd-cancel" type="button">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="ev-dialog" class="ask pay-dialog">
+  <form id="ev-tag-form" method="dialog">
+    <h2 id="ev-tag-title">Add to a spending period</h2>
+    <p id="ev-tag-sub" class="card-sub"></p>
+    <div class="asset-form ev-tag-grid">
+      <label>Fund <select id="ev-tag-event" class="select"></select></label>
+      <label>For <select id="ev-tag-person" class="select"></select></label>
+      <label class="wide">How much of it counts <input id="ev-tag-amt" class="input" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="All of it"></label>
+    </div>
+    <p id="ev-tag-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn btn-danger" id="ev-tag-remove" type="button" hidden>Take it off</button><button class="btn" id="ev-tag-cancel" type="button">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="fd-dialog" class="ask pay-dialog">
+  <form id="fd-tag-form" method="dialog">
+    <h2 id="fd-tag-title">Assign to a sinking fund</h2>
+    <p id="fd-tag-sub" class="card-sub"></p>
+    <div class="asset-form ev-tag-grid">
+      <label>Fund <select id="fd-tag-fund" class="select"></select></label>
+      <label>This is <select id="fd-tag-kind" class="select"><option value="out">Paid from the fund</option><option value="in">Money put into the fund</option></select></label>
+      <label class="wide">How much <input id="fd-tag-amt" class="input" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="All of it"></label>
+    </div>
+    <p class="small muted">The transaction keeps its category.</p>
+    <p id="fd-tag-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn btn-danger" id="fd-tag-remove" type="button" hidden>Take off fund</button><button class="btn" id="fd-tag-cancel" type="button">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="cat-dialog" class="ask pay-dialog">
+  <form id="cat-form">
+    <h2 id="cat-title">New category</h2>
+    <div class="asset-form">
+      <label class="wide">Name <input id="cat-name" class="input" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Christmas, Camera gear" required></label>
+      <label>Counts as <select id="cat-kind" class="select"></select></label>
+      <label>Under group <select id="cat-parent" class="select"></select></label>
+      <label class="wide" id="cat-move-wrap" hidden><span id="cat-move-label">Move its transactions to </span><select id="cat-move" class="select"></select></label>
+    </div>
+    <p id="cat-hint" class="muted small"></p>
+    <p id="cat-error" class="pay-error" hidden></p>
+    <div class="filters ask-actions"><button class="btn btn-danger" id="cat-remove" type="button">Remove…</button><button class="btn" id="cat-cancel" type="button">Cancel</button><button class="btn btn-primary" id="cat-save" type="submit">Add category</button></div>
+  </form>
+</dialog>
+
+<dialog id="ask" class="ask">
+  <h2 id="ask-title"></h2>
+  <p id="ask-body" class="card-sub"></p>
+  <input id="ask-input" class="input" hidden>
+  <div class="filters ask-actions"><button class="btn" id="ask-cancel" type="button">Cancel</button><button class="btn btn-primary" id="ask-ok" type="button">OK</button></div>
+</dialog>
+
+<script src="/static/vendor/chart.umd.js"></script>
+<script src="/static/events.js"></script>
+<script src="/static/ledger.js"></script>
+<script src="/static/funds.js"></script>
+<script src="/static/w2.js"></script>
+<script src="/static/peers.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

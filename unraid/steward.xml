@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!-- Unraid Docker template for Steward. Copy to /boot/config/plugins/dockerMan/templates-user/my-steward.xml,
+     then Docker > Add Container > Template: steward. See the README section "Running on Unraid". -->
+<Container version="2">
+  <Name>steward</Name>
+  <Repository>ghcr.io/soundmanj2005/steward:latest</Repository>
+  <Registry>https://github.com/soundmanj2005/steward/pkgs/container/steward</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/soundmanj2005/steward</Support>
+  <Project>https://github.com/soundmanj2005/steward</Project>
+  <Overview>Steward by FlexTek: a self-hosted personal finance dashboard. Links banks through Plaid, budgets, bills, goals, investments, business P&amp;L with mileage and estimated taxes, a document vault, statement import, a monthly email digest and an optional Claude assistant. Everything stays on this server.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <TemplateURL/>
+  <!-- Icon: this raw GitHub link only loads while the repo is public. With a private repo, paste
+       http://YOUR-SERVER-IP:PORT/static/icons/icon-512.png into Docker > steward > Edit > Icon URL
+       instead: Steward serves its icons without a sign-in. -->
+  <Icon>https://raw.githubusercontent.com/soundmanj2005/steward/main/static/icons/icon-512.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>A password of 12+ characters. Plaid keys only if you want to link real banks.</Requires>
+  <Config Name="Web UI port" Target="8000" Default="8090" Mode="tcp" Description="Open Steward at http://your-server:this-port. Don't forward it on your router." Type="Port" Display="always" Required="true" Mask="false">8090</Config>
+  <Config Name="Data" Target="/app/data" Default="/mnt/user/appdata/steward/data" Mode="rw" Description="Database, encryption key, receipts and documents. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/steward/data</Config>
+  <Config Name="Password" Target="STEWARD_PASSWORD" Default="" Mode="" Description="Sign-in password, 12+ characters. Not needed after you add people under Settings > People." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Username" Target="STEWARD_USERNAME" Default="" Mode="" Description="Optional username to go with the password. Set it and the sign-in page asks for both." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Daily sync hour" Target="STEWARD_SYNC_HOUR" Default="6" Mode="" Description="Hour of the day (0-23) for the automatic sync." Type="Variable" Display="advanced" Required="false" Mask="false">6</Config>
+  <Config Name="Plaid client ID" Target="PLAID_CLIENT_ID" Default="" Mode="" Description="From dashboard.plaid.com > Developers > Keys." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Plaid secret" Target="PLAID_SECRET" Default="" Mode="" Description="The secret for the Plaid environment below." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Plaid environment" Target="PLAID_ENV" Default="sandbox|production" Mode="" Description="sandbox for test banks, production for your real ones." Type="Variable" Display="always" Required="false" Mask="false">sandbox</Config>
+  <Config Name="Anthropic API key" Target="ANTHROPIC_API_KEY" Default="" Mode="" Description="Optional. Turns on the Ask tab. Can also be pasted under Settings > Ask Steward instead." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="SMTP host" Target="STEWARD_SMTP_HOST" Default="" Mode="" Description="Optional, for email alerts and the monthly digest (Gmail: smtp.gmail.com)." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="SMTP port" Target="STEWARD_SMTP_PORT" Default="587" Mode="" Description="587 (STARTTLS) or 465 (SSL)." Type="Variable" Display="advanced" Required="false" Mask="false">587</Config>
+  <Config Name="SMTP user" Target="STEWARD_SMTP_USER" Default="" Mode="" Description="Usually your email address." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="SMTP password" Target="STEWARD_SMTP_PASSWORD" Default="" Mode="" Description="For Gmail, an app password." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="SMTP from" Target="STEWARD_SMTP_FROM" Default="" Mode="" Description="Optional sender address." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="RentCast API key" Target="RENTCAST_API_KEY" Default="" Mode="" Description="Optional, for automatic home value estimates." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="Backup passphrase" Target="STEWARD_BACKUP_PASSPHRASE" Default="" Mode="" Description="Optional. Turns on a nightly encrypted backup. Keep it in a password manager: without it a backup can't be opened." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="Backups to keep" Target="STEWARD_BACKUP_KEEP" Default="14" Mode="" Description="How many nightly backups to keep in data/backups." Type="Variable" Display="advanced" Required="false" Mask="false">14</Config>
+  <Config Name="Allowed browser apps (CORS)" Target="STEWARD_CORS_ORIGINS" Default="" Mode="" Description="Optional, comma separated. Apps calling from a server, like another self-hosted app's backend, don't need this." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>
