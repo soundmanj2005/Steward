@@ -28,7 +28,7 @@ in `data/`, and the bank tokens inside it are encrypted.
 ## Contents
 
 - [What Steward does](#what-steward-does)
-- [Install it](#quick-start-your-own-computer): [your own computer](#quick-start-your-own-computer), [Docker](#running-on-a-home-server-with-docker), [Unraid](#unraid)
+- [Setup](#setup): [your own computer](#option-1-your-own-computer-windows-macos-linux), [Docker](#option-2-docker-on-a-home-server-or-nas), [Unraid](#option-3-unraid), [after it's running](#after-its-running), [troubleshooting](#if-something-goes-wrong)
 - [How to use Steward](#how-to-use-steward): [your first hour](#your-first-hour), [your money routine](#your-money-routine)
 - [Getting a license key](#getting-a-license-key)
 - [Feature guide](#linking-real-banks): every tab and setting in detail
@@ -84,69 +84,178 @@ categories, alerts, people and sign-in, backups, license) and **Sign out**. The 
 
 All screenshots use the built-in demo data, not anyone's real accounts.
 
-## Quick start (your own computer)
+## Setup
 
-You need Python 3.12+. Receipt and W-2 reading also need `tesseract` and `poppler-utils` (the Docker image has them).
+Pick the way you want to run Steward. You can start on your own computer and move to a server
+later; your data folder moves with you (see [Moving to another machine](#moving-to-another-machine)).
 
-```bash
-git clone https://github.com/soundmanj2005/steward.git
-cd steward
-cp .env.example .env   # optional for now: Plaid keys, SMTP, etc.
-./run.sh               # macOS / Linux   (run.bat on Windows)
-```
+| Where | Best for | Reachable from |
+|---|---|---|
+| [Your own computer](#option-1-your-own-computer-windows-macos-linux) (Windows, macOS, Linux) | Trying it out, or one person on one computer | That computer only |
+| [Docker](#option-2-docker-on-a-home-server-or-nas) | A home server or NAS that's always on | Your home network |
+| [Unraid](#option-3-unraid) | Unraid servers, installed from the Apps tab | Your home network |
 
-Then open http://127.0.0.1:8000. The first run creates a virtualenv and installs the
-dependencies. Run this way, the server listens on `127.0.0.1` only, so nothing else on your
-network can reach it.
+### Before you start
 
-With no bank linked yet, go to **Accounts → Load demo data** to get 13 months of
-made-up accounts and transactions and see every chart working.
+- **Nothing is required to try it.** Demo data shows every chart without a bank account or keys.
+- **A password of 12+ characters** if you run it in Docker or on Unraid. The container won't
+  start without one.
+- **Plaid keys** (free) when you're ready to link real banks. See [Linking real banks](#linking-real-banks).
+  Without them you can still import OFX, QFX, CSV or PDF statements.
+- **Optional:** a free RentCast key for home values, SMTP details for email alerts and the monthly
+  digest, an Anthropic API key for **Ask**, and a backup passphrase. All are listed in
+  [`.env.example`](.env.example) and described in [Settings you can put in .env](#settings-you-can-put-in-env).
 
-## Running on a home server with Docker
+### Option 1: your own computer (Windows, macOS, Linux)
+
+Run this way, Steward listens on `127.0.0.1` only, so nothing else on your network can reach it,
+and no password is needed.
+
+**Windows**
+
+1. Install **Python 3.12 or newer** from https://www.python.org/downloads/. On the first screen of
+   the installer, tick **Add python.exe to PATH**.
+2. Get Steward: on the GitHub page press **Code > Download ZIP** and unzip it somewhere like
+   `C:\Steward` (or `git clone https://github.com/soundmanj2005/steward.git` if you have Git).
+3. Optional for now: in that folder, copy `.env.example` to a new file named `.env` and fill in
+   any keys you have. You can come back to this.
+4. Double-click **`run.bat`**. The first start takes a minute or two while it creates a `.venv`
+   folder and installs what Steward needs. Leave the window open; closing it stops Steward.
+5. Open http://127.0.0.1:8000 in your browser.
+
+Reading receipt photos, PDF receipts, PDF statements and W-2s needs Tesseract and Poppler, which
+are hard to set up on Windows. Everything else works without them; import statements as OFX, QFX
+or CSV instead, or run Steward in Docker, which includes both.
+
+**macOS and Linux**
+
+1. Make sure you have Python 3.12 or newer (`python3 --version`).
+2. Optional, for reading receipts, PDF statements and W-2s: install Tesseract and Poppler
+   (`brew install tesseract poppler` on macOS, `sudo apt install tesseract-ocr poppler-utils` on
+   Debian or Ubuntu).
+3. Download and start it:
+   ```bash
+   git clone https://github.com/soundmanj2005/steward.git
+   cd steward
+   cp .env.example .env   # optional for now: Plaid keys, SMTP, etc.
+   ./run.sh
+   ```
+4. Open http://127.0.0.1:8000. Press **Ctrl+C** in the terminal to stop it.
+
+On macOS and Linux, `PORT=8001 ./run.sh` starts it on another port if 8000 is taken.
+
+**Updating:** stop Steward, then `git pull` (or download the ZIP again and copy your `data`
+folder and `.env` into the new folder). Delete the `.venv` folder so the next start installs any
+new requirements, then start it again. Your data lives in `data/` and isn't touched.
+
+### Option 2: Docker on a home server or NAS
 
 Every push to `main` builds a Docker image with GitHub Actions and publishes it to GitHub
 Container Registry as `ghcr.io/soundmanj2005/steward:latest` (amd64 and arm64).
 
-```bash
-mkdir steward && cd steward
-curl -O https://raw.githubusercontent.com/soundmanj2005/steward/main/docker-compose.yml
-curl -o .env https://raw.githubusercontent.com/soundmanj2005/steward/main/.env.example
-# edit .env: set STEWARD_PASSWORD (12+ characters, required) and your Plaid keys
-docker compose up -d
-```
+1. Make a folder and download the compose file and settings template:
+   ```bash
+   mkdir steward && cd steward
+   curl -O https://raw.githubusercontent.com/soundmanj2005/steward/main/docker-compose.yml
+   curl -o .env https://raw.githubusercontent.com/soundmanj2005/steward/main/.env.example
+   ```
+2. Edit `.env`. Set `STEWARD_PASSWORD` (12+ characters, required) and `TZ` (for example
+   `America/New_York`). Add your Plaid keys now or later.
+3. Start it:
+   ```bash
+   docker compose up -d
+   ```
+4. Open `http://<server-ip>:8090` and sign in with that password.
 
-Open `http://<server-ip>:8090`. In Docker the server is reachable from your network, so the
-container refuses to start without a password of 12+ characters. Once it's running, add people
-under **Settings > People and sign-in** for per-person logins with two-step sign-in.
-Then pick your time zone under **Settings > Time zone** (the container starts on UTC unless you
-set `TZ` in `.env`). Steward uses it for "today", the daily sync hour, bill due dates and the digest.
+Your data is kept in the `data/` folder next to `docker-compose.yml`. Back it up.
+
+- **Updating:** `docker compose pull && docker compose up -d`.
+- **Pin a version:** each tag like `v1.0.0` is also published as `:1.0.0`. Put that in place of
+  `:latest` in `docker-compose.yml` to stay on it.
+- **Logs:** `docker compose logs -f steward`.
 
 Don't forward the port on your router. To reach Steward away from home use a VPN such as
 Tailscale or WireGuard.
 
-**Releases:** push a tag like `v1.0.0` and the image is also published as `:1.0.0`, so you can
-pin a version.
+### Option 3: Unraid
 
-### Unraid
+Steward is in Unraid's Community Applications.
+
+1. Open the **Apps** tab, search for **Steward** and press **Install**.
+2. Set **Password** (12+ characters). Leave port **8090** and the data path
+   `/mnt/user/appdata/steward/data` unless you want them elsewhere.
+3. Optional: under **Show more settings**, add your Plaid keys, the Anthropic key, SMTP details and
+   a backup passphrase. You can add them later with **Docker > steward > Edit**.
+4. Press **Apply**, then open `http://<your-unraid-ip>:8090` (or click the Steward icon on the
+   **Docker** tab and pick **WebUI**).
+
+Unraid passes its own time zone to the container; to use a different one, pick it under
+**Settings > Time zone** in Steward.
+
+- **Updating:** on the **Docker** tab, press **Check for updates**, then **apply update** next to
+  Steward.
+- **Back up** `/mnt/user/appdata/steward` (the Appdata Backup plugin works), or set a backup
+  passphrase for nightly encrypted backups.
+
+<details>
+<summary>Without the Apps tab (manual template)</summary>
 
 1. Copy the template onto the flash drive (from the Unraid terminal):
    ```bash
    wget -O /boot/config/plugins/dockerMan/templates-user/my-steward.xml \
      https://raw.githubusercontent.com/soundmanj2005/steward/main/unraid/steward.xml
    ```
-2. **Docker > Add Container**, pick **steward** under Template.
-3. Set **Password** (12+ characters). Add your Plaid keys, and optionally the Anthropic key, SMTP and
-   backup passphrase under **Show more settings**. Leave port 8090 and the data path
-   `/mnt/user/appdata/steward/data` unless you want them elsewhere.
-4. **Apply**, then open `http://<your-unraid-ip>:8090`.
-   Unraid passes its own time zone to the container; to use a different one, pick it under
-   **Settings > Time zone**.
+2. **Docker > Add Container**, pick **steward** under Template, then follow steps 2 to 4 above.
 
-Already used Steward on a laptop? Stop it there and copy its whole `data/` folder into the
-container's data folder before starting it. The database, encryption key and API token travel
-together; the database is unreadable without the key.
+</details>
 
-Back up the data folder (or set a backup passphrase for nightly encrypted backups).
+### After it's running
+
+1. **Sign in** and accept the disclaimer.
+2. **Set your time zone** under **Settings > Time zone** (Docker starts on UTC unless you set `TZ`).
+   Steward uses it for "today", the daily sync hour, bill due dates and the digest.
+3. **Add yourself** under **Settings > People and sign-in** and turn on two-step sign-in. From then
+   on everyone signs in with their own name, and `STEWARD_PASSWORD` is no longer used.
+4. **Get a free license key** and activate it under **Settings > License**
+   (see [Getting a license key](#getting-a-license-key)).
+5. **Load demo data** to look around, or **link your banks**. [Your first hour](#your-first-hour)
+   walks through the rest.
+
+### Settings you can put in .env
+
+Change `.env` (or the container's settings on Unraid), then restart Steward.
+
+| Setting | What it does |
+|---|---|
+| `STEWARD_PASSWORD` | Sign-in password. Required (12+ characters) in Docker until you add people under **Settings > People**. |
+| `STEWARD_USERNAME` | Optional username to go with the password. |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Plaid keys for linking banks. `sandbox` for practice, `production` for real accounts. |
+| `TZ` | Your time zone, for example `America/Chicago`. |
+| `STEWARD_SYNC_HOUR` | Hour (0 to 23) for the daily sync. Default 6. |
+| `RENTCAST_API_KEY` | Free key for monthly home value estimates. |
+| `STEWARD_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Email for alerts and the monthly digest. |
+| `ANTHROPIC_API_KEY` | Turns on **Ask** (you can also paste it in Settings). |
+| `STEWARD_BACKUP_PASSPHRASE`, `STEWARD_BACKUP_DIR`, `STEWARD_BACKUP_KEEP` | Nightly encrypted backups, where they go and how many to keep. |
+| `STEWARD_CORS_ORIGINS` | Browser apps allowed to call the read-only API. |
+
+### Moving to another machine
+
+Stop Steward on the old machine and copy its whole `data/` folder into the new one's data folder
+(on Unraid, `/mnt/user/appdata/steward/data`) before starting it there. The database, encryption
+key and API token travel together; the database can't be read without the key. If you activated
+a license key, remove it under **Settings > License** on the old machine first.
+
+### If something goes wrong
+
+- **The container stops right after starting:** check its log. "STEWARD_PASSWORD must be set" means
+  the password is missing or shorter than 12 characters.
+- **`run.bat` says Python isn't found:** reinstall Python and tick **Add python.exe to PATH**, then
+  open a new window.
+- **The page won't load:** on your own computer use `127.0.0.1:8000`, not the server port; on a
+  server use port `8090` and the server's IP address.
+- **Locked out of the only owner account:** stop Steward and run `python -m app.users reset <name>`
+  on the server (in Docker: `docker exec -it steward python -m app.users reset <name>`).
+- **Link a bank fails:** check the Plaid keys in `.env` match `PLAID_ENV`, then restart Steward.
 
 ## How to use Steward
 
