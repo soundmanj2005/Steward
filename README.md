@@ -129,18 +129,20 @@ pin a version.
 
 ### Unraid
 
-1. Copy the template onto the flash drive (from the Unraid terminal):
-   ```bash
-   wget -O /boot/config/plugins/dockerMan/templates-user/my-steward.xml \
-     https://raw.githubusercontent.com/soundmanj2005/steward/main/unraid/steward.xml
-   ```
-2. **Docker > Add Container**, pick **steward** under Template.
-3. Set **Password** (12+ characters). Add your Plaid keys, and optionally the Anthropic key, SMTP and
+1. Open the **Apps** tab in Unraid and search for **Steward**, then click **Install**.
+2. Set **Password** (12+ characters). Add your Plaid keys, and optionally the Anthropic key, SMTP and
    backup passphrase under **Show more settings**. Leave port 8090 and the data path
    `/mnt/user/appdata/steward/data` unless you want them elsewhere.
-4. **Apply**, then open `http://<your-unraid-ip>:8090`.
+3. **Apply**, then open `http://<your-unraid-ip>:8090`.
    Unraid passes its own time zone to the container; to use a different one, pick it under
    **Settings > Time zone**.
+
+The Community Apps template lives in
+[soundmanj2005/unraid-templates](https://github.com/soundmanj2005/unraid-templates). Without the
+Apps tab, you can still add it by hand: save
+`https://raw.githubusercontent.com/soundmanj2005/unraid-templates/main/templates/steward.xml` as
+`/boot/config/plugins/dockerMan/templates-user/my-steward.xml`, then pick it under
+**Docker > Add Container**.
 
 Already used Steward on a laptop? Stop it there and copy its whole `data/` folder into the
 container's data folder before starting it. The database, encryption key and API token travel
