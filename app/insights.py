@@ -52,14 +52,15 @@ def health(today: dt.date | None = None) -> dict:
         "tip": "Move a set amount to savings right after each paycheck, even $100, and trim the biggest category that grew." if (rate or 0) < 20 else None,
     })
 
-    liquid = sum(r["balance"] for r in db.rows("SELECT balance FROM accounts WHERE type='depository' AND hidden=0"))
-    months = liquid / spending if spending > 0 else None
+    ef = reports.emergency_fund(today)
+    months, typical = ef["months"], ef["monthly_spending"]
     parts.append({
         "key": "emergency", "label": "Emergency fund", "max": 25,
         "score": round(max(min((months or 0) / 6, 1), 0) * 25, 1),
         "value": f"{months:.1f} months of spending" if months is not None else "no spending found",
-        "detail": "Checking and savings divided by a typical month of spending. 6 months scores full marks.",
-        "tip": f"Build cash toward {6 * spending:,.0f} dollars (6 months). A savings goal on your savings account tracks it." if (months or 0) < 6 else None,
+        "detail": "Checking and savings divided by your average month of spending over the last 12 full months "
+                  "(the same figure as Reports > People my age). 6 months scores full marks.",
+        "tip": f"Build cash toward {6 * typical:,.0f} dollars (6 months). A savings goal on your savings account tracks it." if (months or 0) < 6 else None,
     })
 
     debt_pay = -sum(r["s"] for r in db.rows(
