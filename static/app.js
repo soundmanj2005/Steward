@@ -2842,6 +2842,7 @@ function wireChips(id, key, attr, reload) {
 
 function init() {
   $$(".tab").forEach((t) => t.onclick = () => showView(t.dataset.view));
+  $(".brand").onclick = (e) => { e.preventDefault(); showView("dashboard"); };  // Steward icon goes home
   $$("[data-sub]").forEach((b) => b.onclick = () => showSubView(b.closest(".view").id.slice(5), b.dataset.sub));
   wireProfileMenu();
   if (location.hash.slice(1)) showView(location.hash.slice(1));
