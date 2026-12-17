@@ -522,9 +522,10 @@ function renderTimezone(s) {
   const nice = (z) => z.replace(/_/g, " ");
   const autoZone = s.browser_timezone || BROWSER_TZ;
   const autoLabel = autoZone ? `Automatic, from this browser (${nice(autoZone)})` : "Automatic, from this browser";
-  const serverLabel = s.server_timezone ? `Server default (${s.server_timezone})` : "Server default (the computer's own setting)";
+  const serverLabel = s.server_timezone ? `From the host (${nice(s.server_timezone)})` : "From the host (the computer's own setting)";
   sel.innerHTML = `<option value="auto">${esc(autoLabel)}</option><option value="">${esc(serverLabel)}</option>` +
-    s.timezone_options.map((z) => `<option value="${esc(z)}">${esc(nice(z))}</option>`).join("");
+    `<optgroup label="Pick a time zone">` +
+    s.timezone_options.map((z) => `<option value="${esc(z)}">${esc(nice(z))}</option>`).join("") + `</optgroup>`;
   sel.value = s.timezone ?? "auto";
   sel.disabled = !s.can_set_timezone;
   $("#tz-form button[type=submit]").disabled = !s.can_set_timezone;

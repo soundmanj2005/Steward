@@ -231,7 +231,7 @@ Change `.env` (or the container's settings on Unraid), then restart Steward.
 | `STEWARD_PASSWORD` | Sign-in password. Required (12+ characters) in Docker until you add people under **Settings > People**. |
 | `STEWARD_USERNAME` | Optional username to go with the password. |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Plaid keys for linking banks. `sandbox` for practice, `production` for real accounts. |
-| `TZ` | Optional. Used only if you choose "Server default" under Settings > Time zone; normally Steward uses your browser's time zone. |
+| `TZ` | Optional. Used only if you choose "From the host" under Settings > Time zone; normally Steward uses your browser's time zone. |
 | `STEWARD_SYNC_HOUR` | Hour (0 to 23) for the daily sync. Default 6. |
 | `RENTCAST_API_KEY` | Free key for monthly home value estimates. |
 | `STEWARD_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Email for alerts and the monthly digest. |
