@@ -879,7 +879,9 @@ body[data-role="readonly"] #view-settings .switch { pointer-events: none; opacit
 .pf-photo-text strong { color: var(--text-primary); font-size: 0.9rem; }
 .pf-photo-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .pf-photo-btns label.btn { display: inline-flex; flex-direction: row; font-size: 0.9rem; color: var(--text-primary); cursor: pointer; }
-.pf-actions { display: flex; align-items: center; gap: 12px; }
+.pf-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pf-actions .btn { white-space: nowrap; flex: none; }
+.pf-actions #pf-status { flex: 1 1 260px; }
 @media (max-width: 560px) { .profile-form { grid-template-columns: 1fr; } }
 
 /* Profile > Password and recovery (static/recovery.js, static/reset.js) */

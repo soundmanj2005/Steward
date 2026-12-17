@@ -879,6 +879,9 @@ with either or both of:
 - **Email me a code:** each sign-in emails a 6-digit code to the email on your Profile (good for
   10 minutes, once). Needs the `STEWARD_SMTP_*` settings; Steward sends a test code before turning it on.
 
+**Send test email** next to Save on the Profile page sends a test to your profile email, so you can
+check the mail settings before relying on emailed codes or password resets.
+
 Turning on the first one gives you 8 recovery codes. Each signs you in once in place of a code, if
 you lose your phone or email stops arriving; **New codes** on the same card replaces them. Turning
 a way on signs out your other devices. Turning one off needs your password. Five wrong codes in
