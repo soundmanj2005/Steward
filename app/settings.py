@@ -78,7 +78,7 @@ DEFAULTS = {
     "birth_year": None,           # Profile, when Steward runs without personal sign-ins
     "zip": None,                  # Profile, same; only its state is used
     "disclaimer_accepted": None,  # when someone first agreed to the use-at-your-own-risk notice
-    "timezone": "auto",           # "auto" = the browser's, e.g. America/Denver, or blank = the server's own (TZ)
+    "timezone": "auto",           # "auto" = the browser's, e.g. America/Denver, or blank = from the host (TZ)
     "browser_timezone": "",       # last time zone a browser reported, used while timezone is "auto"
 }
 
