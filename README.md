@@ -23,7 +23,7 @@ in `data/`, and the bank tokens inside it are encrypted.
 > It has not had a professional security audit; read [SECURITY.md](SECURITY.md) before you
 > expose it beyond your own machine.
 
-<p align="center"><img src="docs/screenshots/dashboard.png" width="860" alt="Steward's Dashboard with net worth, cash, investments, debt, the financial health score and net worth milestones"></p>
+<p align="center"><img src="docs/screenshots/dashboard.png" width="860" alt="Steward's Dashboard with net worth, assets, liabilities and debt, cash, investments, upcoming bills, the financial health score and net worth milestones"></p>
 
 ## Contents
 
