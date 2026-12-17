@@ -2031,44 +2031,14 @@ async function loadMe() {
   $("#backup-card").hidden = !owner;
   if (u) {
     $("#me-sub").textContent = `Signed in as ${u.username} (${u.role_label}).`;
-    $("#tfa").innerHTML = u.totp_enabled
-      ? `<p class="good">✓ On. Signing in asks for a code from your authenticator app. ${u.recovery_left} recovery code${u.recovery_left === 1 ? "" : "s"} left.</p>
-         <button class="btn" id="tfa-off">Turn off two-step sign-in</button>`
-      : `<p class="card-sub">Protects Steward even if your password leaks: signing in also needs a 6-digit code from an app like Google Authenticator, 1Password or Authy.</p>
-         <button class="btn btn-primary" id="tfa-on">Set up two-step sign-in</button><div id="tfa-setup"></div>`;
-    $("#tfa-on") && ($("#tfa-on").onclick = startTfa);
-    $("#tfa-off") && ($("#tfa-off").onclick = async () => {
-      const pw = await ask({ title: "Turn off two-step sign-in?", body: "Type your password to confirm.", ok: "Turn off", input: "" });
-      if (!pw) return;
-      try { await api("/api/me/2fa/disable", { method: "POST", body: JSON.stringify({ password: pw }) }); banner("Two-step sign-in is off.", 4000); }
-      catch (e) { banner(esc(e.message), 5000); }
-      loadMe();
-    });
   }
   if (owner) loadPeople();
-}
-async function startTfa() {
-  let s;
-  try { s = await api("/api/me/2fa/setup", { method: "POST", body: "{}" }); } catch (e) { return banner(esc(e.message), 5000); }
-  $("#tfa-setup").innerHTML = `<div class="tfa-box">${s.qr_svg ? `<div class="qr">${s.qr_svg}</div>` : ""}
-    <div><ol class="tips"><li>Open your authenticator app and add an account by scanning this code${s.qr_svg ? "" : " (or typing the key)"}.</li>
-      <li>Or type this key: <code class="key">${esc(s.secret)}</code></li><li>Enter the 6-digit code it shows.</li></ol>
-      <form id="tfa-confirm" class="filters"><input id="tfa-code" class="input short-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required><button class="btn btn-primary">Turn on</button></form></div></div>`;
-  $("#tfa-confirm").onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const r = await api("/api/me/2fa/enable", { method: "POST", body: JSON.stringify({ code: $("#tfa-code").value }) });
-      $("#tfa").innerHTML = `<p class="good">✓ Two-step sign-in is on.</p><p>Save these recovery codes somewhere safe (a password manager is ideal). Each one works once if you lose your phone:</p>
-        <pre class="code">${r.recovery_codes.join("\n")}</pre><button class="btn" id="tfa-done">I saved them</button>`;
-      $("#tfa-done").onclick = loadMe;
-    } catch (err) { banner(esc(err.message), 6000); }
-  };
 }
 async function loadPeople() {
   const first = ME.mode !== "users";
   $("#people-sub").textContent = first
     ? (ME.mode === "password" ? "Right now everyone uses the one STEWARD_PASSWORD. " : "Right now anyone who can reach this computer can open Steward. ") +
-      "Add yourself as the owner to give each person their own sign-in. After that, everyone signs in with a name and password, and you can add two-step sign-in."
+      "Add yourself as the owner to give each person their own sign-in. After that, everyone signs in with a name and password, and each person can turn on their own two-step sign-in."
     : "Owner: everything. Full access: everything except people, backups and the API token (a spouse). Read-only: can look and download reports but change nothing (an accountant).";
   $("#pp-role-wrap").hidden = first;
   $("#pp-save").textContent = first ? "Create owner sign-in" : "Add person";

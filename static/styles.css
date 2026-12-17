@@ -548,10 +548,12 @@ tr.cr-new td { background: color-mix(in srgb, var(--critical) 6%, transparent); 
 .tfa-box { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
 .qr { background: #fff; border-radius: 10px; padding: 6px; width: 196px; }
 .qr svg { width: 100%; height: auto; display: block; }
+.mfa-form .tfa-box { margin-top: 0; }
+.mfa-form pre.code { margin: 0; }
 code.key { font-size: 0.95rem; letter-spacing: 0.04em; word-break: break-all; }
 
 /* Read-only sign-ins see everything but the controls that change things */
-body[data-role="readonly"] main form:not(#debt-extra-form):not(#pw-form):not(#tfa-confirm):not(#ask-form),
+body[data-role="readonly"] main form:not(#debt-extra-form):not(#pw-form):not(#tfa-confirm):not(#ask-form):not(#mfa-form):not(#sq-form),
 body[data-role="readonly"] #imp-card .file-btn, body[data-role="readonly"] .doc-edit, body[data-role="readonly"] [data-mi-del], body[data-role="readonly"] [data-pd-del],
 body[data-role="readonly"] #bill-new, body[data-role="readonly"] #goal-new, body[data-role="readonly"] #link-btn,
 body[data-role="readonly"] #demo-btn, body[data-role="readonly"] #rc-card .file-btn, body[data-role="readonly"] #sync-btn { display: none !important; }

@@ -2,6 +2,7 @@ import asyncio
 import base64
 import csv
 import datetime as dt
+import hashlib
 import io
 import secrets
 from contextlib import asynccontextmanager
@@ -18,6 +19,7 @@ from . import ledger
 from . import w2
 from . import peers, states
 from . import licensing
+from . import mfa
 from . import recovery
 
 
@@ -94,7 +96,7 @@ def _cors(resp: Response, request: Request) -> Response:
 
 # Paths anyone may load: the sign-in page and the files a browser needs to install the app.
 # None of them hold your data.
-PUBLIC_EXACT = {"/login", "/manifest.webmanifest", "/sw.js", "/api/auth/login", "/api/auth/totp", "/api/auth/me",
+PUBLIC_EXACT = {"/login", "/manifest.webmanifest", "/sw.js", "/api/auth/login", "/api/auth/totp", "/api/auth/code/email", "/api/auth/me",
                 "/api/auth/reset/options", "/api/auth/reset/email", "/api/auth/reset/verify", "/api/auth/reset/finish"}
 PUBLIC_PREFIX = ("/static/",)
 
@@ -152,6 +154,9 @@ async def auth(request: Request, call_next):
     elif mode == "password":
         ok = users.shared_session_ok(request.cookies.get(users.COOKIE), users.current_shared_secret())
         h = request.headers.get("authorization", "")
+        if not ok and h.startswith("Basic ") and not public and mfa.enabled("install"):
+            # With two-step sign-in on, the password alone isn't enough, so scripts can't use it
+            return JSONResponse(status_code=401, content={"error": "signin", "message": "Two-step sign-in is on: sign in on the sign-in page"})
         if not ok and h.startswith("Basic ") and not public:
             # Scripts can still send the password with HTTP Basic auth; browsers use the sign-in page
             ip = request.client.host if request.client else "?"
@@ -1593,26 +1598,46 @@ def auth_login(request: Request, body: dict = Body(...)):
         return {"ok": True}
     try:
         if mode == "password":
-            token = users.login_shared(str(body.get("username") or ""), str(body.get("password") or ""), ip)
-            return _cookie(JSONResponse({"ok": True}), request, token)
-        r = users.login(str(body.get("username") or ""), str(body.get("password") or ""), ip)
+            r = users.login_shared(str(body.get("username") or ""), str(body.get("password") or ""), ip)
+            if "token" in r:
+                return _cookie(JSONResponse({"ok": True}), request, r["token"])
+        else:
+            r = users.login(str(body.get("username") or ""), str(body.get("password") or ""), ip)
     except users.SignInError as e:
         raise HTTPException(429 if str(e).startswith("Too many") else 401, str(e))
     if "ticket" in r:
-        return {"need_code": True, "ticket": r["ticket"]}
+        return {"need_code": True, **r}
     token = users.start_session(r["user"]["id"], request.headers.get("user-agent", ""))
     return _cookie(JSONResponse({"ok": True}), request, token)
 
 
 @app.post("/api/auth/totp")
 def auth_totp(request: Request, body: dict = Body(...)):
+    """Step 2 of signing in: a code from the authenticator app or email, or a recovery code."""
     ip = request.client.host if request.client else "?"
     try:
-        r = users.login_totp(str(body.get("ticket") or ""), str(body.get("code") or ""), ip)
+        key = mfa.finish(str(body.get("ticket") or ""), str(body.get("code") or ""), ip)
     except users.SignInError as e:
         raise HTTPException(429 if str(e).startswith("Too many") else 401, str(e))
-    token = users.start_session(r["user"]["id"], request.headers.get("user-agent", ""))
+    if key == "install":
+        if auth_mode() != "password":
+            raise HTTPException(401, "That took too long. Sign in again.")
+        return _cookie(JSONResponse({"ok": True}), request, users.new_shared_session())
+    u = users.get(int(key.split(":", 1)[1]))
+    if not u or u["disabled"]:
+        raise HTTPException(401, "That sign-in is turned off. Ask the owner.")
+    token = users.start_session(u["id"], request.headers.get("user-agent", ""))
     return _cookie(JSONResponse({"ok": True}), request, token)
+
+
+@app.post("/api/auth/code/email")
+def auth_code_email(request: Request, body: dict = Body(...)):
+    """Step 2: email a sign-in code (when email codes are on for this sign-in)."""
+    try:
+        mfa.email_for_ticket(str(body.get("ticket") or ""), request.client.host if request.client else "?")
+    except users.SignInError as e:
+        raise HTTPException(429 if str(e).startswith(("Too many", "A few")) else 400, str(e))
+    return {"ok": True}
 
 
 @app.post("/api/auth/logout")
@@ -1717,7 +1742,7 @@ def my_recovery(request: Request):
     email = users.get(u["id"])["email"] if u else settings.get("profile_email")
     return {"mode": mode, "username": u["username"] if u else config.USERNAME or None, "questions": recovery.questions(key),
             "choices": recovery.QUESTIONS, "how_many": recovery.HOW_MANY, "email": email or None, "smtp": bool(config.SMTP_HOST),
-            "totp": bool(u and users.get(u["id"])["totp_enabled"]), "app_password": mode == "password" and bool(users.shared_pw_hash())}
+            "totp": mfa.has_totp(key), "mfa": mfa.status(key), "app_password": mode == "password" and bool(users.shared_pw_hash())}
 
 
 @app.put("/api/me/recovery/questions")
@@ -1731,29 +1756,93 @@ def my_questions(request: Request, body: dict = Body(...)):
     return my_recovery(request)
 
 
+# Two-step sign-in, for a personal sign-in or the shared password (app/mfa.py).
+# Turning a way on or off needs the current password; turning one on signs out other devices.
+def _mfa_err(e: Exception):
+    msg = str(e)
+    return HTTPException(429 if msg.startswith("A few") else 400, msg)
+
+
+def _mfa_on(request: Request, key: str, codes: list[str] | None) -> JSONResponse:
+    """After a way is turned on: other devices must sign in again with the code; this one stays in."""
+    token = request.cookies.get(users.COOKIE)
+    if key == "install":
+        with db.connect() as c:
+            c.execute("DELETE FROM shared_sessions")
+        token = users.new_shared_session()
+    else:
+        keep = hashlib.sha256(token.encode()).hexdigest() if token else ""
+        with db.connect() as c:
+            c.execute("DELETE FROM sessions WHERE user_id=? AND token_hash != ?", (int(key.split(":", 1)[1]), keep))
+        token = None
+    resp = JSONResponse({"recovery_codes": codes, "mfa": mfa.status(key)})
+    return _cookie(resp, request, token) if token else resp
+
+
 @app.post("/api/me/2fa/setup")
-def me_2fa_setup(request: Request):
-    u = _me_or_401(request)
-    if u["totp_enabled"]:
-        raise HTTPException(400, "Two-step sign-in is already on. Turn it off first to move it to a new phone.")
-    return users.totp_setup(u)
+def me_2fa_setup(request: Request, body: dict = Body(default={})):
+    key = _my_reset_key(request)
+    _check_my_password(request, str(body.get("password") or ""))
+    try:
+        return mfa.totp_setup(key)
+    except mfa.MfaError as e:
+        raise _mfa_err(e)
 
 
 @app.post("/api/me/2fa/enable")
 def me_2fa_enable(request: Request, body: dict = Body(...)):
+    key = _my_reset_key(request)
     try:
-        return {"recovery_codes": users.totp_enable(_me_or_401(request), str(body.get("code") or ""))}
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+        return _mfa_on(request, key, mfa.totp_enable(key, str(body.get("code") or "")))
+    except mfa.MfaError as e:
+        raise _mfa_err(e)
 
 
 @app.post("/api/me/2fa/disable")
 def me_2fa_disable(request: Request, body: dict = Body(...)):
+    key = _my_reset_key(request)
+    _check_my_password(request, str(body.get("password") or ""))
+    mfa.totp_disable(key)
+    return {"ok": True, "mfa": mfa.status(key)}
+
+
+@app.post("/api/me/2fa/email/send")
+def me_2fa_email_send(request: Request, body: dict = Body(...)):
+    """Sends a code to the profile email, to prove the mail works before turning email codes on."""
+    key = _my_reset_key(request)
+    _check_my_password(request, str(body.get("password") or ""))
     try:
-        users.totp_disable(_me_or_401(request), str(body.get("password") or ""))
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+        mfa.send_email_code(key, "setup")
+    except mfa.MfaError as e:
+        raise _mfa_err(e)
     return {"ok": True}
+
+
+@app.post("/api/me/2fa/email/enable")
+def me_2fa_email_enable(request: Request, body: dict = Body(...)):
+    key = _my_reset_key(request)
+    try:
+        return _mfa_on(request, key, mfa.email_enable(key, str(body.get("code") or "")))
+    except mfa.MfaError as e:
+        raise _mfa_err(e)
+
+
+@app.post("/api/me/2fa/email/disable")
+def me_2fa_email_disable(request: Request, body: dict = Body(...)):
+    key = _my_reset_key(request)
+    _check_my_password(request, str(body.get("password") or ""))
+    mfa.email_disable(key)
+    return {"ok": True, "mfa": mfa.status(key)}
+
+
+@app.post("/api/me/2fa/codes")
+def me_2fa_codes(request: Request, body: dict = Body(...)):
+    """New recovery codes (the old ones stop working)."""
+    key = _my_reset_key(request)
+    _check_my_password(request, str(body.get("password") or ""))
+    if not mfa.enabled(key):
+        raise HTTPException(400, "Turn on two-step sign-in first")
+    return {"recovery_codes": mfa.regenerate_codes(key), "mfa": mfa.status(key)}
 
 
 @app.get("/api/me/profile")

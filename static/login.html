@@ -82,12 +82,13 @@
 
   <form id="step2" method="post" action="/api/auth/totp" novalidate hidden>
     <div class="field">
-      <label for="code">6-digit code from your authenticator app</label>
+      <label for="code" id="code-label">6-digit code from your authenticator app</label>
       <input id="code" name="code" class="input" type="text" inputmode="numeric" autocomplete="one-time-code"
              spellcheck="false" maxlength="11" required>
-      <p class="note">Lost your phone? Type one of your recovery codes instead (like 3fa9c-07b1e).</p>
+      <p class="note" id="code-note">Lost your phone? Type one of your recovery codes instead (like 3fa9c-07b1e).</p>
     </div>
     <button class="btn btn-primary" type="submit" id="go2">Continue</button>
+    <button class="back" type="button" id="send-code" hidden>Email me a code</button>
     <button class="back" type="button" id="back">Use a different account</button>
   </form>
 
@@ -152,7 +153,7 @@
     busy($("#go1"), true, "Signing in…");
     try {
       const r = await post("/api/auth/login", { username, password });
-      if (r.need_code) { ticket = r.ticket; field("code").value = ""; showStep(2); }
+      if (r.need_code) { ticket = r.ticket; field("code").value = ""; codeStep(r); showStep(2); }
       else done();
     } catch (err) { show(err.message); field("password").select(); }
     finally { busy($("#go1"), false, "Sign in"); }
@@ -160,7 +161,7 @@
 
   $("#step2").onsubmit = async (e) => {
     e.preventDefault(); show("");
-    if (!field("code").value.trim()) { show("Type the code from your authenticator app."); field("code").focus(); return; }
+    if (!field("code").value.trim()) { show(canEmail ? "Type the 6-digit code." : "Type the code from your authenticator app."); field("code").focus(); return; }
     busy($("#go2"), true, "Checking…");
     try { await post("/api/auth/totp", { ticket, code: field("code").value.trim() }); done(); }
     catch (err) {
@@ -169,6 +170,34 @@
     }
     finally { busy($("#go2"), false, "Continue"); }
   };
+  // Which second step this sign-in uses: the authenticator app, an emailed code, or either
+  let canEmail = false, emailHint = "";
+  function codeStep(r) {
+    canEmail = !!r.email; emailHint = r.email_hint || "";
+    const viaMail = r.email && !r.totp;
+    $("#code-label").textContent = viaMail ? "6-digit code from your email" : "6-digit code from your authenticator app";
+    $("#code-note").textContent = viaMail
+      ? (r.sent ? `We emailed a code to ${emailHint}. It works for 10 minutes. ` : "") + "Email not arriving? Type one of your recovery codes instead (like 3fa9c-07b1e)."
+      : "Lost your phone? Type one of your recovery codes instead (like 3fa9c-07b1e).";
+    $("#send-code").hidden = !r.email;
+    $("#send-code").textContent = viaMail ? "Email me a new code" : "Email me a code instead";
+    if (r.send_error) show(r.send_error);
+  }
+  $("#send-code").onclick = async () => {
+    show(""); $("#ok").hidden = true;
+    busy($("#send-code"), true, "Sending…");
+    try {
+      await post("/api/auth/code/email", { ticket });
+      $("#ok").textContent = `Code sent to ${emailHint}. Check your email (and spam).`; $("#ok").hidden = false;
+      $("#code-label").textContent = "6-digit code from your email or authenticator app";
+      field("code").focus();
+    } catch (err) {
+      show(err.message);
+      if (/sign in again/i.test(err.message)) { field("password").value = ""; showStep(1); }
+    }
+    finally { busy($("#send-code"), false, "Email me a new code"); }
+  };
+
   $("#forgot-btn").onclick = () => {
     show(""); $("#ok").hidden = true;
     showStep(3);
@@ -185,7 +214,7 @@
       },
     });
   };
-  $("#back").onclick = () => { ticket = null; show(""); field("password").value = ""; showStep(1); };
+  $("#back").onclick = () => { ticket = null; show(""); $("#ok").hidden = true; field("password").value = ""; showStep(1); };
 
   // With only STEWARD_PASSWORD set there is no username: keep the field for password
   // managers, but hide it and fill in a fixed name so they save one entry for this site.

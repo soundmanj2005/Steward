@@ -1223,8 +1223,7 @@
     <div class="card" id="me-card" hidden>
       <div class="card-head"><div><h2>Your sign-in</h2><p class="card-sub" id="me-sub"></p></div>
         <button class="btn" id="me-logout">Sign out</button></div>
-      <h3 class="sub-h">Two-step sign-in</h3>
-      <div id="tfa"></div>
+      <p class="card-sub">Two-step sign-in is under Password and recovery below.</p>
     </div>
 
     <div class="card" id="pw-card" hidden>
@@ -1241,6 +1240,12 @@
       </form>
       <div id="pw-reset" class="pw-reset" hidden></div>
       <p class="card-sub" id="pw-shared-note" hidden></p>
+
+      <h3 class="sub-h" id="mfa-h">Two-step sign-in (optional)</h3>
+      <p class="card-sub">Off unless you turn it on. When it's on, signing in needs your password and a 6-digit code,
+        so a leaked password alone can't open Steward. Use an authenticator app, a code emailed to you, or both.</p>
+      <ul class="recov-list" id="mfa-list"></ul>
+      <form id="mfa-form" class="asset-form mfa-form" hidden></form>
 
       <h3 class="sub-h">If you forget your password</h3>
       <p class="card-sub">Set up at least one of these. Then "Forgot your password?" on the sign-in page lets you pick a new one yourself.</p>
