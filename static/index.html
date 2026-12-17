@@ -1225,11 +1225,33 @@
         <button class="btn" id="me-logout">Sign out</button></div>
       <h3 class="sub-h">Two-step sign-in</h3>
       <div id="tfa"></div>
+    </div>
+
+    <div class="card" id="pw-card" hidden>
+      <div class="card-head"><div><h2>Password and recovery</h2>
+        <p class="card-sub" id="pw-sub">Change your password, and set up how you'd reset it if you forget it.</p></div></div>
       <h3 class="sub-h">Change password</h3>
       <form id="pw-form" class="asset-form">
+        <input type="text" id="pw-user" autocomplete="username" hidden>
         <label>Current password <input id="pw-cur" class="input" type="password" autocomplete="current-password" required></label>
         <label>New password <input id="pw-new" class="input" type="password" autocomplete="new-password" minlength="10" required></label>
-        <button class="btn" type="submit">Change password</button>
+        <label>New password again <input id="pw-new2" class="input" type="password" autocomplete="new-password" minlength="10" required></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Change password</button>
+          <button class="btn" type="button" id="pw-forgot">Forgot your current password?</button></div>
+      </form>
+      <div id="pw-reset" class="pw-reset" hidden></div>
+      <p class="card-sub" id="pw-shared-note" hidden></p>
+
+      <h3 class="sub-h">If you forget your password</h3>
+      <p class="card-sub">Set up at least one of these. Then "Forgot your password?" on the sign-in page lets you pick a new one yourself.</p>
+      <ul class="recov-list" id="recov-list"></ul>
+      <form id="sq-form" class="asset-form sq-form" hidden>
+        <p class="card-sub wide">Pick three questions only you can answer, with answers that don't change and aren't on social media. Capitals, spaces and punctuation don't matter when you answer later. Answers are stored scrambled (hashed), like passwords.</p>
+        <div id="sq-rows" class="wide sq-rows"></div>
+        <label>Your current password <input id="sq-pw" class="input" type="password" autocomplete="current-password" required></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Save questions</button>
+          <button class="btn" type="button" id="sq-cancel">Cancel</button>
+          <button class="btn" type="button" id="sq-clear" hidden>Remove my questions</button></div>
       </form>
     </div>
 
@@ -1557,6 +1579,8 @@
 <script src="/static/funds.js"></script>
 <script src="/static/w2.js"></script>
 <script src="/static/peers.js"></script>
+<script src="/static/reset.js"></script>
+<script src="/static/recovery.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

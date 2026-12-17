@@ -21,7 +21,7 @@ import secrets
 import struct
 import time
 
-from . import db, secure
+from . import config, db, secure
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -53,6 +53,19 @@ CREATE TABLE IF NOT EXISTS shared_sessions (
     created TEXT DEFAULT CURRENT_TIMESTAMP,
     expires TEXT NOT NULL,
     last_seen TEXT
+);
+-- Small sign-in values that aren't household settings (so /api/settings never shows them):
+-- shared_pw_hash = a password set in the app that replaces STEWARD_PASSWORD.
+CREATE TABLE IF NOT EXISTS auth_store (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+-- Security questions for resetting a forgotten password. owner is "user:<id>" or "install"
+-- (the shared password). data is a JSON list of {q, h}: the question and a scrypt hash of the answer.
+CREATE TABLE IF NOT EXISTS security_questions (
+    owner TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    updated TEXT DEFAULT CURRENT_TIMESTAMP
 );
 """
 ROLES = {"owner": "Owner", "full": "Full access", "readonly": "Read-only"}
@@ -390,9 +403,24 @@ def _shared_hash(token: str, secret: str) -> str:
     return hashlib.sha256(f"{token}|{secret}".encode()).hexdigest()
 
 
+def shared_pw_hash() -> str | None:
+    """A password set in the app (Profile, or a reset). When there is one it replaces STEWARD_PASSWORD."""
+    r = db.rows("SELECT value FROM auth_store WHERE key='shared_pw_hash'")
+    return r[0]["value"] if r and r[0]["value"] else None
+
+
+def shared_password_set() -> bool:
+    return bool(config.PASSWORD or shared_pw_hash())
+
+
 def shared_secret(password: str, username: str = "") -> str:
     """What a shared session is tied to: changing STEWARD_USERNAME or STEWARD_PASSWORD signs everyone out."""
     return f"{username.lower()}\n{password}" if username else password
+
+
+def current_shared_secret() -> str:
+    """The secret shared sessions are tied to right now: the app-set password's hash, or STEWARD_PASSWORD."""
+    return shared_secret(shared_pw_hash() or config.PASSWORD, config.USERNAME)
 
 
 def shared_check(username: str, password: str, expected_user: str, expected_pw: str) -> bool:
@@ -401,22 +429,50 @@ def shared_check(username: str, password: str, expected_user: str, expected_pw: 
     return pw_ok and user_ok
 
 
-def login_shared(password: str, expected: str, ip: str, username: str = "", expected_user: str = "") -> str:
-    """Sign-in with the one STEWARD_PASSWORD (and STEWARD_USERNAME, when set). Returns a session token."""
+def shared_ok(username: str, password: str) -> bool:
+    """Checks the shared sign-in: the app-set password if there is one, else STEWARD_PASSWORD."""
+    h = shared_pw_hash()
+    if not h:
+        return shared_check(username, password, config.USERNAME, config.PASSWORD)
+    user_ok = not config.USERNAME or hmac.compare_digest((username or "").strip().lower().encode(), config.USERNAME.lower().encode())
+    return check_password(password or "", h) and user_ok
+
+
+def set_shared_password(new: str) -> None:
+    """Replaces STEWARD_PASSWORD with a password set in the app, and signs everyone out."""
+    _check_new_password(new, config.USERNAME)
+    with db.connect() as c:
+        c.execute("INSERT INTO auth_store (key, value) VALUES ('shared_pw_hash', ?) "
+                  "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (hash_password(new),))
+        c.execute("DELETE FROM shared_sessions")
+
+
+def clear_shared_password() -> None:
+    """Goes back to STEWARD_PASSWORD (python -m app.users reset-shared)."""
+    with db.connect() as c:
+        c.execute("DELETE FROM auth_store WHERE key='shared_pw_hash'")
+        c.execute("DELETE FROM shared_sessions")
+
+
+def login_shared(username: str, password: str, ip: str) -> str:
+    """Sign-in with the shared password (and STEWARD_USERNAME, when set). Returns a session token."""
     key = f"shared|{ip}"
     wait = _locked(key)
     if wait:
         raise SignInError(f"Too many tries. Wait {wait // 60 + 1} minutes and try again.")
-    if not shared_check(username, password, expected_user, expected):
+    if not shared_ok(username, password):
         _fail(key)
-        raise SignInError("Wrong username or password" if expected_user else "Wrong password")
-    expected = shared_secret(expected, expected_user)
+        raise SignInError("Wrong username or password" if config.USERNAME else "Wrong password")
     _FAILS.pop(key, None)
+    return new_shared_session()
+
+
+def new_shared_session() -> str:
     token = secrets.token_urlsafe(32)
     now = dt.datetime.now(dt.timezone.utc)
     with db.connect() as c:
         c.execute("INSERT INTO shared_sessions (token_hash, expires, last_seen) VALUES (?,?,?)",
-                  (_shared_hash(token, expected), (now + dt.timedelta(days=SESSION_DAYS)).isoformat(), now.isoformat()))
+                  (_shared_hash(token, current_shared_secret()), (now + dt.timedelta(days=SESSION_DAYS)).isoformat(), now.isoformat()))
         c.execute("DELETE FROM shared_sessions WHERE expires < ?", (now.isoformat(),))
     return token
 
@@ -516,9 +572,16 @@ def _cli() -> None:
     import getpass
     import sys
     args = sys.argv[1:]
+    if args == ["reset-shared"]:
+        db.init()
+        clear_shared_password()
+        print("Done. The password set in Steward is gone; sign in with STEWARD_PASSWORD again.")
+        return
     if len(args) != 2 or args[0] != "reset":
         print("usage: python -m app.users reset <name>")
         print("       Sets a new password, turns off two-step sign-in and signs that person out everywhere.")
+        print("       python -m app.users reset-shared")
+        print("       Without personal sign-ins: forgets a password set in Steward and goes back to STEWARD_PASSWORD.")
         sys.exit(2)
     db.init()
     row = db.rows("SELECT * FROM users WHERE username=?", (args[1],))

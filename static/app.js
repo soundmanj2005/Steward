@@ -2244,11 +2244,7 @@ function initNewFeatures() {
       e.target.reset(); loadMe();
     } catch (err) { banner(esc(err.message), 6000); }
   };
-  $("#pw-form").onsubmit = async (e) => {
-    e.preventDefault();
-    try { await api("/api/me/password", { method: "POST", body: JSON.stringify({ current: $("#pw-cur").value, new: $("#pw-new").value }) }); banner("Password changed. Other devices were signed out.", 5000); e.target.reset(); }
-    catch (err) { banner(esc(err.message), 6000); }
-  };
+  initRecovery();
   const logout = async () => { await api("/api/auth/logout", { method: "POST", body: "{}" }); location.href = "/login"; };
   $("#me-logout").onclick = logout;
   $("#backup-form").onsubmit = async (e) => {
@@ -2757,7 +2753,7 @@ function renderProfile(u) {
   $("#profile-btn").title = u ? `${name}: profile and settings` : "Profile and settings";
   $("#pm-name").textContent = name || "Steward";
   $("#pm-sub").textContent = u ? `${u.username} · ${u.role_label}` : ME.mode === "password" ? "Signed in with the shared password" : "Your money, on your server";
-  $("#pm-signin").hidden = !u;
+  $("#pm-signin").hidden = ME.mode === "open";
   $("#pm-logout").hidden = ME.mode === "open";
 }
 function wireProfileMenu() {
@@ -2775,7 +2771,7 @@ function wireProfileMenu() {
   });
   $("#pm-profile").onclick = () => { close(); showView("profile"); window.scrollTo(0, 0); };
   $("#pm-settings").onclick = () => { close(); showView("settings"); window.scrollTo(0, 0); };
-  $("#pm-signin").onclick = () => { close(); showView("profile"); $("#me-card").scrollIntoView({ block: "start" }); };
+  $("#pm-signin").onclick = () => { close(); showView("profile"); ($("#me-card").hidden ? $("#pw-card") : $("#me-card")).scrollIntoView({ block: "start" }); };
   $("#pm-logout").onclick = async () => { close(); await api("/api/auth/logout", { method: "POST", body: "{}" }); location.href = "/login"; };
 }
 

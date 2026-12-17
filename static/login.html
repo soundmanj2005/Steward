@@ -33,6 +33,14 @@
   .login details { margin-top: 12px; font-size: 0.85rem; }
   .login summary { cursor: pointer; color: var(--text-muted); }
   .login details p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.82rem; }
+  .login .reset-lead { font-size: 0.9rem; margin: 12px 0 0; }
+  .login .reset-help p { font-size: 0.85rem; color: var(--text-muted); }
+  .login .reset-methods { border: 0; padding: 0; margin: 14px 0 0; }
+  .login .reset-methods legend { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+  .login .reset-method { display: flex; gap: 8px; align-items: center; padding: 8px 0; font-size: 0.92rem; cursor: pointer; }
+  .login .reset-show { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); }
+  .login .ok { color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); border-radius: 8px;
+               padding: 8px 12px; font-size: 0.88rem; margin: 12px 0 0; }
   .login .back { display: block; margin: 12px auto 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.85rem; cursor: pointer; text-decoration: underline; }
 </style>
 </head>
@@ -41,6 +49,7 @@
   <h1><img src="/static/icons/icon-192.png" alt="">Steward <span class="by">by FlexTek</span></h1>
   <p class="card-sub" id="lead">Sign in to see your money.</p>
   <p class="err" id="err" role="alert" aria-live="assertive" hidden></p>
+  <p class="ok" id="ok" role="status" hidden></p>
 
   <form id="step1" method="post" action="/api/auth/login" novalidate>
     <div class="field" id="user-field">
@@ -57,14 +66,19 @@
       <p class="note" id="caps" hidden>Caps Lock is on.</p>
     </div>
     <button class="btn btn-primary" type="submit" id="go1">Sign in</button>
-    <details id="forgot">
-      <summary>Forgot your password?</summary>
-      <p id="forgot-users">Ask the owner to set a new one under Settings &gt; People. If you are the only owner,
-        stop Steward and run <code>python -m app.users reset &lt;username&gt;</code> on the server.</p>
-      <p id="forgot-shared" hidden>This copy of Steward uses the username and password set as <code>STEWARD_USERNAME</code>
-        and <code>STEWARD_PASSWORD</code> (in <code>.env</code>, or the Unraid template). Change them there and restart Steward.</p>
-    </details>
+    <button class="back" type="button" id="forgot-btn">Forgot your password?</button>
   </form>
+
+  <div id="step3" hidden></div>
+  <div hidden>
+    <p id="forgot-users">Ask the owner to set a new one under Settings &gt; People. If you are the only owner,
+      stop Steward and run <code>python -m app.users reset &lt;username&gt;</code> on the server.
+      To reset it yourself next time, set up security questions or an email under Profile &gt; Password and recovery.</p>
+    <p id="forgot-shared">Change <code>STEWARD_PASSWORD</code> (in <code>.env</code>, or the Unraid template) and restart Steward.
+      If you set a password inside Steward, run <code>python -m app.users reset-shared</code> on the server to go back to
+      <code>STEWARD_PASSWORD</code>. To reset it yourself next time, set up security questions or an email under
+      Profile &gt; Password and recovery.</p>
+  </div>
 
   <form id="step2" method="post" action="/api/auth/totp" novalidate hidden>
     <div class="field">
@@ -79,6 +93,7 @@
 
   <p class="hint">Steward is provided as is, with no warranty. It is not financial, tax or legal advice; you use it at your own risk.</p>
 </main>
+<script src="/static/reset.js"></script>
 <script>
 "use strict";
 (() => {
@@ -108,8 +123,10 @@
   const busy = (btn, on, label) => { btn.disabled = on; btn.textContent = label; };
   const field = (id) => $("#" + id);
 
+  let usernameRequired = true;
   function showStep(n) {
-    $("#step1").hidden = n !== 1; $("#step2").hidden = n !== 2;
+    $("#step1").hidden = n !== 1; $("#step2").hidden = n !== 2; $("#step3").hidden = n !== 3;
+    if (n === 3) { $("#lead").textContent = "Reset your password."; return; }
     $("#lead").textContent = n === 2 ? "One more step." : shared ? "Type Steward's password to see your money." : "Sign in to see your money.";
     (n === 2 ? field("code") : shared || field("username").value ? field("password") : field("username")).focus();
   }
@@ -128,7 +145,7 @@
   field("password").addEventListener("blur", () => { $("#caps").hidden = true; });
 
   $("#step1").onsubmit = async (e) => {
-    e.preventDefault(); show("");
+    e.preventDefault(); show(""); $("#ok").hidden = true;
     const username = field("username").value.trim(), password = field("password").value;
     if (!shared && !username) { show("Type your username."); field("username").focus(); return; }
     if (!password) { show("Type your password."); field("password").focus(); return; }
@@ -152,14 +169,33 @@
     }
     finally { busy($("#go2"), false, "Continue"); }
   };
+  $("#forgot-btn").onclick = () => {
+    show(""); $("#ok").hidden = true;
+    showStep(3);
+    StewardReset.mount($("#step3"), {
+      username: shared ? "" : field("username").value.trim(),
+      askUsername: usernameRequired,
+      noneHelp: $(mode === "password" ? "#forgot-shared" : "#forgot-users").outerHTML,
+      onCancel: () => showStep(1),
+      onDone: () => {
+        field("password").value = "";
+        showStep(1);
+        $("#ok").textContent = "Password changed. Sign in with the new one.";
+        $("#ok").hidden = false;
+      },
+    });
+  };
   $("#back").onclick = () => { ticket = null; show(""); field("password").value = ""; showStep(1); };
 
   // With only STEWARD_PASSWORD set there is no username: keep the field for password
   // managers, but hide it and fill in a fixed name so they save one entry for this site.
+  let mode = "users";
   fetch("/api/auth/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
+    mode = me.mode;
+    if (me.mode === "open") $("#forgot-btn").hidden = true;
     if (me.mode !== "password") return;
-    $("#forgot-users").hidden = true; $("#forgot-shared").hidden = false;
-    if (me.username_required) return;   // STEWARD_USERNAME is set: ask for both, like personal sign-ins
+    if (me.username_required) return;
+    usernameRequired = false;   // STEWARD_USERNAME is set: ask for both, like personal sign-ins
     shared = true;
     field("username").value = "steward";
     $("#user-field").hidden = true;
