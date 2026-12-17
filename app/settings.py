@@ -77,6 +77,9 @@ DEFAULTS = {
     "assistant_model": "claude-opus-5-5",
     "birth_year": None,           # Profile, when Steward runs without personal sign-ins
     "zip": None,                  # Profile, same; only its state is used
+    "profile_name": "",           # Profile, same: your name, shown as initials in the round button
+    "profile_email": "",          # Profile, same
+    "profile_photo": "",          # Profile, same: a small data: URL picture
     "disclaimer_accepted": None,  # when someone first agreed to the use-at-your-own-risk notice
     "timezone": "auto",           # "auto" = the browser's, e.g. America/Denver, or blank = from the host (TZ)
     "browser_timezone": "",       # last time zone a browser reported, used while timezone is "auto"
@@ -177,6 +180,14 @@ def update(body: dict) -> dict:
         elif k == "zip":
             from .states import clean_zip
             new[k] = clean_zip(v)
+        elif k == "profile_name":
+            new[k] = str(v or "").strip()[:60]
+        elif k == "profile_email":
+            from .users import clean_email
+            new[k] = clean_email(v) or ""
+        elif k == "profile_photo":
+            from .users import clean_photo
+            new[k] = clean_photo(v) or ""
         elif k == "birth_year":
             from .peers import clean_birth_year
             new[k] = clean_birth_year(v)

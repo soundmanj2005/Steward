@@ -1668,9 +1668,17 @@ def me_profile(request: Request):
     if u:
         u = users.get(u["id"])
         return {"mode": auth_mode(), "display_name": u["display_name"] or u["username"], "username": u["username"],
+                "email": u["email"], "photo": u["photo"],
                 "birth_year": u["birth_year"], "zip": u["zip"], "state": states.from_zip(u["zip"])}
-    return {"mode": auth_mode(), "display_name": None, "username": None, "birth_year": settings.get("birth_year"),
-            "zip": settings.get("zip"), "state": states.from_zip(settings.get("zip"))}
+    s = settings.get_all()
+    return {"mode": auth_mode(), "display_name": s["profile_name"] or None, "username": None,
+            "email": s["profile_email"] or None, "photo": s["profile_photo"] or None,
+            "birth_year": s["birth_year"], "zip": s["zip"], "state": states.from_zip(s["zip"])}
+
+
+# Profile fields when Steward runs without personal sign-ins, and the settings keys they're kept under
+_SHARED_PROFILE = {"display_name": "profile_name", "email": "profile_email", "photo": "profile_photo",
+                   "birth_year": "birth_year", "zip": "zip"}
 
 
 @app.patch("/api/me/profile")
@@ -1680,7 +1688,7 @@ def me_profile_update(request: Request, body: dict = Body(...)):
         if u:
             users.update_profile(u["id"], body)
         else:
-            settings.update({k: body[k] for k in ("birth_year", "zip") if k in body})
+            settings.update({key: body[k] for k, key in _SHARED_PROFILE.items() if k in body})
     except ValueError as e:
         raise HTTPException(400, str(e))
     return me_profile(request)

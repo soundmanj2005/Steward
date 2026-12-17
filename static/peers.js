@@ -9,23 +9,56 @@ let PROFILE = null;
 async function loadProfile() {
   try { PROFILE = await api("/api/me/profile"); } catch { return; }
   const signedIn = PROFILE.mode === "users";
-  $("#pf-name-wrap").hidden = !signedIn;
   $("#pf-name").value = PROFILE.display_name || "";
+  $("#pf-email").value = PROFILE.email || "";
   $("#pf-year").value = PROFILE.birth_year || "";
   $("#pf-zip").value = PROFILE.zip || "";
-  $("#pf-state").textContent = PROFILE.state ? ` ${PROFILE.state}` : "";
+  $("#pf-state").textContent = PROFILE.state || "";
   $("#pf-sub").textContent = signedIn
     ? `About you (${PROFILE.username}), not the household. Everyone who signs in has their own profile; household options are under Settings.`
     : "About you, not the household. Household options are under Settings. Once you add personal sign-ins, each person gets their own profile.";
+  renderPfPhoto();
+  renderProfile(ME.user);  // the round button picks up the name and photo
   if (!$("#reports-compare").hidden) loadPeers();
+}
+
+function initialsOf(name) {
+  return String(name || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+}
+
+function renderPfPhoto() {
+  const photo = PROFILE?.photo;
+  $("#pf-photo-img").hidden = !photo;
+  if (photo) $("#pf-photo-img").src = photo; else $("#pf-photo-img").removeAttribute("src");
+  $("#pf-photo-initials").textContent = photo ? "" : initialsOf($("#pf-name").value) || "?";
+  $("#pf-photo-remove").hidden = !photo;
+}
+
+/* Shrinks a picture to a 256 px square (center crop) so the profile stays small */
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight), size = Math.min(256, side);
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file isn't a picture Steward can read")); };
+    img.src = url;
+  });
 }
 
 async function saveProfile(body, status) {
   const p = await api("/api/me/profile", { method: "PATCH", body: JSON.stringify(body) });
   PROFILE = p;
   if (status) status.textContent = "Saved.";
-  $("#pf-state").textContent = p.state ? ` ${p.state}` : "";
+  $("#pf-state").textContent = p.state || "";
+  renderPfPhoto();
   if (p.mode === "users") await loadMe();  // the avatar shows the new name
+  else renderProfile(ME.user);
   loadPeers(); loadDashRetire(); loadHealthRank();
   return p;
 }
@@ -204,9 +237,18 @@ async function loadPeers() {
 function initPeers() {
   $("#pf-form").onsubmit = async (e) => {
     e.preventDefault();
-    const body = { birth_year: $("#pf-year").value, zip: $("#pf-zip").value };
-    if (!$("#pf-name-wrap").hidden) body.display_name = $("#pf-name").value;
+    const body = { display_name: $("#pf-name").value, email: $("#pf-email").value, birth_year: $("#pf-year").value, zip: $("#pf-zip").value };
     try { await saveProfile(body, $("#pf-status")); } catch (err) { $("#pf-status").textContent = err.message; }
+  };
+  $("#pf-name").oninput = () => { if (!PROFILE?.photo) renderPfPhoto(); };
+  $("#pf-photo-file").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try { await saveProfile({ photo: await shrinkPhoto(f) }, $("#pf-status")); } catch (err) { $("#pf-status").textContent = err.message; }
+  };
+  $("#pf-photo-remove").onclick = async () => {
+    try { await saveProfile({ photo: "" }, $("#pf-status")); } catch (err) { $("#pf-status").textContent = err.message; }
   };
   $("#pe-ask").onsubmit = async (e) => {
     e.preventDefault();
