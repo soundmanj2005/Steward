@@ -400,8 +400,10 @@ const on = (f) => {
 };
 const fullDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+const BROWSER_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })();
 async function loadSettings() {
   SETTINGS = await api("/api/settings");
+  await reportBrowserTimezone();
   applyFeatures();
   renderSettings();
   showDisclaimerOnce();
@@ -505,19 +507,32 @@ function renderSettings() {
   $$("[data-feature-key]").forEach((x) => x.onchange = () => saveSettings({ features: { [x.dataset.featureKey]: x.checked } }, true));
   $$("[data-alert-key]").forEach((x) => x.onchange = () => saveSettings({ alerts: { [x.dataset.alertKey]: x.checked } }));
 }
+// Time zone follows this browser unless someone pins one in Settings. Each browser that opens
+// Steward reports its zone; the server only hears about it when it changes. Read-only sign-ins
+// can't change settings, so their report is quietly ignored.
+async function reportBrowserTimezone() {
+  const s = SETTINGS;
+  if (s.timezone !== "auto" || !s.can_set_timezone || !BROWSER_TZ) return;
+  if (BROWSER_TZ === s.browser_timezone || !(s.timezone_options || []).includes(BROWSER_TZ)) return;
+  try { SETTINGS = await api("/api/settings", { method: "PATCH", body: JSON.stringify({ browser_timezone: BROWSER_TZ }) }); } catch { /* read-only */ }
+}
 function renderTimezone(s) {
   const sel = $("#tz-select");
   if (!sel || !s.timezone_options) return;
-  const browser = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "";
+  const nice = (z) => z.replace(/_/g, " ");
+  const autoZone = s.browser_timezone || BROWSER_TZ;
+  const autoLabel = autoZone ? `Automatic, from this browser (${nice(autoZone)})` : "Automatic, from this browser";
   const serverLabel = s.server_timezone ? `Server default (${s.server_timezone})` : "Server default (the computer's own setting)";
-  sel.innerHTML = `<option value="">${esc(serverLabel)}</option>` +
-    s.timezone_options.map((z) => `<option value="${esc(z)}">${esc(z.replace(/_/g, " "))}</option>`).join("");
-  sel.value = s.timezone || "";
+  sel.innerHTML = `<option value="auto">${esc(autoLabel)}</option><option value="">${esc(serverLabel)}</option>` +
+    s.timezone_options.map((z) => `<option value="${esc(z)}">${esc(nice(z))}</option>`).join("");
+  sel.value = s.timezone ?? "auto";
   sel.disabled = !s.can_set_timezone;
   $("#tz-form button[type=submit]").disabled = !s.can_set_timezone;
+  const using = s.effective_timezone ? `Steward is using ${nice(s.effective_timezone)}.` : "";
   $("#tz-hint").textContent = !s.can_set_timezone
     ? "On Windows Steward follows the computer's own time zone. Change it in Windows settings."
-    : (browser && browser !== (s.timezone || s.server_timezone) && s.timezone_options.includes(browser) ? `This device is on ${browser.replace(/_/g, " ")}.` : "");
+    : s.timezone === "auto" ? `${using} It updates when you open Steward from a browser in another time zone.`
+    : (BROWSER_TZ && BROWSER_TZ !== s.effective_timezone && s.timezone_options.includes(BROWSER_TZ) ? `${using} This device is on ${nice(BROWSER_TZ)}.` : using);
 }
 async function saveSettings(body, reload) {
   try {
@@ -2646,7 +2661,9 @@ function initMoreFeatures() {
 
   $("#tz-form").onsubmit = async (e) => {
     e.preventDefault();
-    if (await saveSettings({ timezone: $("#tz-select").value }, true)) banner("Time zone saved.", 3000);
+    const tz = $("#tz-select").value;
+    const body = tz === "auto" && BROWSER_TZ ? { timezone: tz, browser_timezone: BROWSER_TZ } : { timezone: tz };
+    if (await saveSettings(body, true)) banner("Time zone saved.", 3000);
   };
   $("#digest-form").onsubmit = async (e) => {
     e.preventDefault();

@@ -78,7 +78,8 @@ DEFAULTS = {
     "birth_year": None,           # Profile, when Steward runs without personal sign-ins
     "zip": None,                  # Profile, same; only its state is used
     "disclaimer_accepted": None,  # when someone first agreed to the use-at-your-own-risk notice
-    "timezone": "",               # e.g. America/Denver; blank = the server's own time zone (TZ)
+    "timezone": "auto",           # "auto" = the browser's, e.g. America/Denver, or blank = the server's own (TZ)
+    "browser_timezone": "",       # last time zone a browser reported, used while timezone is "auto"
 }
 
 SCHEMA = "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
@@ -181,8 +182,13 @@ def update(body: dict) -> dict:
             new[k] = clean_birth_year(v)
         elif k == "timezone":
             tz = str(v or "").strip()
-            if tz and tz not in timezones():
+            if tz and tz != "auto" and tz not in timezones():
                 raise ValueError("Pick a time zone from the list")
+            new[k] = tz
+        elif k == "browser_timezone":
+            tz = str(v or "").strip()
+            if tz and tz not in timezones():
+                continue  # a browser zone Steward doesn't know: keep the last good one
             new[k] = tz
         elif k == "assistant_model":
             from .assistant import MODELS
@@ -193,14 +199,15 @@ def update(body: dict) -> dict:
         for k, v in new.items():
             c.execute("INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                       (k, json.dumps(v)))
-    if "timezone" in new:
+    if "timezone" in new or "browser_timezone" in new:
         apply_timezone()
     return public()
 
 
 # ---------- time zone ----------
 # Steward works in local dates (today's snapshot, the daily sync hour, due dates, the digest).
-# The server's TZ is the default; Settings > Time zone overrides it for the whole app.
+# By default Steward follows the time zone of the browser it's opened in ("auto"). Settings > Time
+# zone can pin one instead, or fall back to the server's TZ.
 _SERVER_TZ = os.environ.get("TZ", "")
 _TZ_LIST: list[str] = []
 
@@ -220,13 +227,21 @@ def server_timezone() -> str:
     return _SERVER_TZ  # blank: the computer's own setting
 
 
-def apply_timezone() -> str:
-    """Point the whole process at the chosen time zone (or back at the server's)."""
+def effective_timezone() -> str:
+    """The zone Steward runs on: a pinned one, the browser's (auto), or the server's."""
     try:
-        tz = get("timezone") or ""
+        s = get_all()
+        tz = s["timezone"] or ""
+        if tz == "auto":
+            tz = s["browser_timezone"] or ""
     except Exception:  # settings table not ready yet
         tz = ""
-    tz = tz or _SERVER_TZ
+    return tz or _SERVER_TZ
+
+
+def apply_timezone() -> str:
+    """Point the whole process at the chosen time zone (or back at the server's)."""
+    tz = effective_timezone()
     if tz:
         os.environ["TZ"] = tz
     else:
@@ -285,5 +300,6 @@ def public() -> dict:
         "assistant_ready": assistant.ready(),
         "timezone_options": timezones(),
         "server_timezone": server_timezone(),
+        "effective_timezone": effective_timezone(),
         "can_set_timezone": hasattr(time, "tzset"),
     }
