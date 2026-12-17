@@ -39,6 +39,7 @@
   </div>
   <div class="profile">
     <button id="profile-btn" class="avatar" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="Profile and settings" aria-label="Profile and settings">
+      <img id="avatar-img" alt="" hidden>
       <span id="avatar-initials" hidden></span>
       <svg id="avatar-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
     </button>
@@ -1197,14 +1198,26 @@
     <div class="card" id="profile-card">
       <div class="card-head"><div><h2>Your profile</h2>
         <p class="card-sub" id="pf-sub">About you, not the household. Settings for the whole household are under Settings.</p></div></div>
-      <form id="pf-form" class="asset-form">
-        <label id="pf-name-wrap">Your name <input id="pf-name" class="input" maxlength="60" autocomplete="name"></label>
-        <label>Year you were born <input id="pf-year" class="input" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1985"></label>
-        <label>ZIP code <input id="pf-zip" class="input" inputmode="numeric" maxlength="10" placeholder="08540" autocomplete="postal-code"><small id="pf-state" class="muted"></small></label>
-        <button class="btn btn-primary" type="submit">Save</button>
-        <p class="card-sub wide">Your birth year sets the age group on Reports &gt; People my age, and your ZIP code adds your state. Only the year and ZIP are kept, and they stay on your server.</p>
+      <form id="pf-form" class="profile-form">
+        <div class="pf-photo wide">
+          <div class="pf-avatar" aria-hidden="true"><img id="pf-photo-img" alt="" hidden><span id="pf-photo-initials"></span></div>
+          <div class="pf-photo-text">
+            <strong>Profile photo</strong>
+            <small class="muted">Shows in the round button at the top right. It's shrunk to 256 pixels on this device before it's saved.</small>
+            <div class="pf-photo-btns">
+              <label class="btn" for="pf-photo-file">Upload photo</label>
+              <input id="pf-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+              <button class="btn" type="button" id="pf-photo-remove" hidden>Remove</button>
+            </div>
+          </div>
+        </div>
+        <label><span class="pf-label">Your name</span> <input id="pf-name" class="input" maxlength="60" autocomplete="name" placeholder="Alex Morgan"></label>
+        <label><span class="pf-label">Email</span> <input id="pf-email" class="input" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"></label>
+        <label><span class="pf-label">Year you were born</span> <input id="pf-year" class="input" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1985"></label>
+        <label><span class="pf-label">ZIP code <span id="pf-state" class="pf-state"></span></span> <input id="pf-zip" class="input" inputmode="numeric" maxlength="10" placeholder="08540" autocomplete="postal-code"></label>
+        <p class="card-sub wide">Your name and photo show at the top right. Your birth year sets the age group on Reports &gt; People my age, and your ZIP code adds your state. Alerts and the monthly digest still go to the address under Settings. Everything here stays on your server.</p>
+        <div class="pf-actions wide"><button class="btn btn-primary" type="submit">Save</button><span id="pf-status" class="small muted" role="status"></span></div>
       </form>
-      <div id="pf-status" class="small"></div>
     </div>
 
     <div class="card" id="me-card" hidden>

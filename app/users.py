@@ -69,6 +69,10 @@ def init(c) -> None:
         c.execute("ALTER TABLE users ADD COLUMN birth_year INTEGER")  # Profile: compares you with people your age
     if "zip" not in have:
         c.execute("ALTER TABLE users ADD COLUMN zip TEXT")  # Profile: adds your state to that comparison
+    if "email" not in have:
+        c.execute("ALTER TABLE users ADD COLUMN email TEXT")  # Profile: their own email address
+    if "photo" not in have:
+        c.execute("ALTER TABLE users ADD COLUMN photo TEXT")  # Profile: small picture for the round button, as a data: URL
 
 
 def any_users() -> bool:
@@ -201,9 +205,41 @@ def update_profile(uid: int, body: dict) -> None:
     if "zip" in body:
         from .states import clean_zip
         sets["zip"] = clean_zip(body["zip"])
+    if "email" in body:
+        sets["email"] = clean_email(body["email"])
+    if "photo" in body:
+        sets["photo"] = clean_photo(body["photo"])
     if sets:
         with db.connect() as c:
             c.execute(f"UPDATE users SET {', '.join(k + '=?' for k in sets)} WHERE id=?", (*sets.values(), uid))
+
+
+PHOTO_MAX = 300_000  # characters of data: URL; the browser shrinks photos to 256 px before sending
+PHOTO_PREFIXES = ("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")
+
+
+def clean_email(v) -> str | None:
+    e = str(v or "").strip()
+    if not e:
+        return None
+    if "@" not in e or " " in e or len(e) > 200:
+        raise ValueError("That email address doesn't look right")
+    return e
+
+
+def clean_photo(v) -> str | None:
+    p = str(v or "").strip()
+    if not p:
+        return None
+    if not p.startswith(PHOTO_PREFIXES):
+        raise ValueError("Use a JPEG, PNG or WebP picture")
+    if len(p) > PHOTO_MAX:
+        raise ValueError("That picture is too large. Try a smaller one.")
+    try:
+        base64.b64decode(p.split(",", 1)[1], validate=True)
+    except ValueError:
+        raise ValueError("That picture couldn't be read")
+    return p
 
 
 def remove(uid: int, by: dict | None) -> None:

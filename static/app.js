@@ -2745,13 +2745,17 @@ function showSubView(tab, which) {
 
 /* Profile menu at the top left: who's signed in, Settings, and sign-in options */
 function renderProfile(u) {
-  const name = u ? u.display_name : "";
+  const P = typeof PROFILE === "object" && PROFILE ? PROFILE : {};
+  const name = u ? u.display_name : P.display_name || "";
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+  const photo = P.photo || "";
+  $("#avatar-img").hidden = !photo;
+  if (photo) $("#avatar-img").src = photo; else $("#avatar-img").removeAttribute("src");
   $("#avatar-initials").textContent = initials;
-  $("#avatar-initials").hidden = !initials;
-  $("#avatar-icon").style.display = initials ? "none" : "";
+  $("#avatar-initials").hidden = !initials || !!photo;
+  $("#avatar-icon").style.display = initials || photo ? "none" : "";
   $("#profile-btn").title = u ? `${name}: profile and settings` : "Profile and settings";
-  $("#pm-name").textContent = u ? name : "Steward";
+  $("#pm-name").textContent = name || "Steward";
   $("#pm-sub").textContent = u ? `${u.username} · ${u.role_label}` : ME.mode === "password" ? "Signed in with the shared password" : "Your money, on your server";
   $("#pm-signin").hidden = !u;
   $("#pm-logout").hidden = ME.mode === "open";
