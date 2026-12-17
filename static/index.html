@@ -1216,7 +1216,9 @@
         <label><span class="pf-label">Year you were born</span> <input id="pf-year" class="input" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1985"></label>
         <label><span class="pf-label">ZIP code <span id="pf-state" class="pf-state"></span></span> <input id="pf-zip" class="input" inputmode="numeric" maxlength="10" placeholder="08540" autocomplete="postal-code"></label>
         <p class="card-sub wide">Your name and photo show at the top right. Your birth year sets the age group on Reports &gt; People my age, and your ZIP code adds your state. Alerts and the monthly digest still go to the address under Settings. Everything here stays on your server.</p>
-        <div class="pf-actions wide"><button class="btn btn-primary" type="submit">Save</button><span id="pf-status" class="small muted" role="status"></span></div>
+        <div class="pf-actions wide"><button class="btn btn-primary" type="submit">Save</button>
+          <button class="btn" type="button" id="pf-test-email" title="Sends a test message to the email above, to check sign-in codes and password resets will arrive">Send test email</button>
+          <span id="pf-status" class="small muted" role="status"></span></div>
       </form>
     </div>
 

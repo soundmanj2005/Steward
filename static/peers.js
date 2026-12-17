@@ -242,6 +242,19 @@ function initPeers() {
     try { await saveProfile(body, $("#pf-status")); } catch (err) { $("#pf-status").textContent = err.message; }
   };
   $("#pf-name").oninput = () => { if (!PROFILE?.photo) renderPfPhoto(); };
+  // Checks the mail settings: sign-in codes and password resets use the same email and server
+  $("#pf-test-email").onclick = async () => {
+    const typed = $("#pf-email").value.trim(), saved = PROFILE?.email || "";
+    if (!typed) { $("#pf-status").textContent = "Type your email and Save first."; $("#pf-email").focus(); return; }
+    if (typed.toLowerCase() !== saved.toLowerCase()) { $("#pf-status").textContent = "Save your new email first, then send the test."; return; }
+    const btn = $("#pf-test-email");
+    btn.disabled = true; btn.textContent = "Sending…"; $("#pf-status").textContent = "";
+    try {
+      const r = await api("/api/me/email/test", { method: "POST", body: "{}" });
+      $("#pf-status").textContent = `✓ Sent to ${r.to}. Check your inbox (and spam) in a minute.`;
+    } catch (err) { $("#pf-status").textContent = err.message; }
+    finally { btn.disabled = false; btn.textContent = "Send test email"; }
+  };
   $("#pf-photo-file").onchange = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";

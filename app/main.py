@@ -1845,6 +1845,34 @@ def me_2fa_codes(request: Request, body: dict = Body(...)):
     return {"recovery_codes": mfa.regenerate_codes(key), "mfa": mfa.status(key)}
 
 
+@app.post("/api/me/email/test")
+def me_email_test(request: Request):
+    """Profile > Send test email: checks the mail settings with the email on your profile, which
+    is where sign-in codes and password reset codes go."""
+    u = _user(request)
+    to = users.get(u["id"])["email"] if u else settings.get("profile_email")
+    if not config.SMTP_HOST:
+        raise HTTPException(400, "Steward can't send email yet: add STEWARD_SMTP_HOST, STEWARD_SMTP_USER and "
+                                 "STEWARD_SMTP_PASSWORD to .env (or the Unraid template) and restart.")
+    if not to:
+        raise HTTPException(400, "Add your email to your profile and Save first.")
+    ip = request.client.host if request.client else "?"
+    wait = users._locked(f"testmail|{ip}")
+    if wait:
+        raise HTTPException(429, f"A few test emails were already sent. Wait {wait // 60 + 1} minutes and try again.")
+    users._fail(f"testmail|{ip}")  # counts sends, not mistakes: 5 every 15 minutes
+    try:
+        alerts.email("Steward test email",
+                     "This is a test from Steward (Profile > Send test email).\n\n"
+                     "It arrived, so two-step sign-in codes and password reset codes can reach you at this address.", to=to)
+    except Exception as e:  # noqa: BLE001 - SMTP raises many kinds
+        detail = str(e).strip()[:200]
+        raise HTTPException(400, f"Steward couldn't send it ({e.__class__.__name__}{': ' + detail if detail else ''}). "
+                                 "Check STEWARD_SMTP_HOST, STEWARD_SMTP_PORT, STEWARD_SMTP_USER and STEWARD_SMTP_PASSWORD. "
+                                 "Gmail needs an app password, not your normal one.")
+    return {"ok": True, "to": to}
+
+
 @app.get("/api/me/profile")
 def me_profile(request: Request):
     u = _user(request)
