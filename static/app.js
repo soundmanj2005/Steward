@@ -119,7 +119,8 @@ async function loadSummary() {
   const s = await api("/api/summary");
   $("#t-networth").textContent = usd(s.net_worth);
   $("#t-assets").textContent = usd(s.assets);
-  $("#t-liabilities").textContent = usd(s.liabilities);
+  $("#t-liabilities").textContent = s.liabilities > 0 ? "-" + usd(s.liabilities) : usd(s.liabilities);  // owed money reads as a negative
+  $("#t-liabilities").className = "tile-value" + (s.liabilities > 0 ? " down" : "");
   const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
   $("#t-cash").textContent = usd(s.cash ?? 0);
   $("#t-cash-sub").textContent = s.cash_accounts ? n(s.cash_accounts, "bank account") : "No bank accounts yet";
