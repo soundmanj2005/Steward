@@ -18,6 +18,7 @@ from . import ledger
 from . import w2
 from . import peers, states
 from . import licensing
+from . import recovery
 
 
 async def _daily_loop():
@@ -66,7 +67,7 @@ def _restart_daily_loop():
 async def lifespan(_app):
     db.init()
     settings.apply_timezone()
-    if config.EXPOSED and len(config.PASSWORD) < 12 and not users.any_users():
+    if config.EXPOSED and len(config.PASSWORD) < 12 and not users.any_users() and not users.shared_pw_hash():
         raise SystemExit("STEWARD_PASSWORD must be set (12+ characters) when Steward is reachable from the network, "
                          "until you add sign-ins on Settings > People and sign-in.")
     with db.connect() as c:  # make sure today has a snapshot even if the 6am sync was missed
@@ -93,7 +94,8 @@ def _cors(resp: Response, request: Request) -> Response:
 
 # Paths anyone may load: the sign-in page and the files a browser needs to install the app.
 # None of them hold your data.
-PUBLIC_EXACT = {"/login", "/manifest.webmanifest", "/sw.js", "/api/auth/login", "/api/auth/totp", "/api/auth/me"}
+PUBLIC_EXACT = {"/login", "/manifest.webmanifest", "/sw.js", "/api/auth/login", "/api/auth/totp", "/api/auth/me",
+                "/api/auth/reset/options", "/api/auth/reset/email", "/api/auth/reset/verify", "/api/auth/reset/finish"}
 PUBLIC_PREFIX = ("/static/",)
 
 
@@ -111,7 +113,7 @@ def _same_origin(request: Request) -> bool:
 
 
 def auth_mode() -> str:
-    return "users" if users.any_users() else "password" if config.PASSWORD else "open"
+    return "users" if users.any_users() else "password" if users.shared_password_set() else "open"
 
 
 @app.middleware("http")
@@ -148,7 +150,7 @@ async def auth(request: Request, call_next):
                 return JSONResponse(status_code=401, content={"error": "signin", "message": "Please sign in again"})
             return RedirectResponse("/login", status_code=303)
     elif mode == "password":
-        ok = users.shared_session_ok(request.cookies.get(users.COOKIE), users.shared_secret(config.PASSWORD, config.USERNAME))
+        ok = users.shared_session_ok(request.cookies.get(users.COOKIE), users.current_shared_secret())
         h = request.headers.get("authorization", "")
         if not ok and h.startswith("Basic ") and not public:
             # Scripts can still send the password with HTTP Basic auth; browsers use the sign-in page
@@ -159,7 +161,7 @@ async def auth(request: Request, call_next):
                                 headers={"Retry-After": str(wait)})
             try:
                 name, pw = base64.b64decode(h[6:]).decode().split(":", 1)
-                ok = users.shared_check(name, pw, config.USERNAME, config.PASSWORD)
+                ok = users.shared_ok(name, pw)
             except Exception:
                 ok = False
             if not ok:
@@ -1591,8 +1593,7 @@ def auth_login(request: Request, body: dict = Body(...)):
         return {"ok": True}
     try:
         if mode == "password":
-            token = users.login_shared(str(body.get("password") or ""), config.PASSWORD, ip,
-                                       str(body.get("username") or ""), config.USERNAME)
+            token = users.login_shared(str(body.get("username") or ""), str(body.get("password") or ""), ip)
             return _cookie(JSONResponse({"ok": True}), request, token)
         r = users.login(str(body.get("username") or ""), str(body.get("password") or ""), ip)
     except users.SignInError as e:
@@ -1617,7 +1618,7 @@ def auth_totp(request: Request, body: dict = Body(...)):
 @app.post("/api/auth/logout")
 def auth_logout(request: Request):
     users.end_session(request.cookies.get(users.COOKIE))
-    users.end_shared_session(request.cookies.get(users.COOKIE), users.shared_secret(config.PASSWORD, config.USERNAME))
+    users.end_shared_session(request.cookies.get(users.COOKIE), users.current_shared_secret())
     return _cookie(JSONResponse({"ok": True}), request, None)
 
 
@@ -1630,11 +1631,104 @@ def _me_or_401(request: Request) -> dict:
 
 @app.post("/api/me/password")
 def me_password(request: Request, body: dict = Body(...)):
+    if auth_mode() == "password":
+        # The shared password: setting one here replaces STEWARD_PASSWORD and signs everyone else out
+        if not users.shared_ok(config.USERNAME, str(body.get("current") or "")):
+            raise HTTPException(400, "Your current password isn't right")
+        try:
+            users.set_shared_password(str(body.get("new") or ""))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return _cookie(JSONResponse({"ok": True}), request, users.new_shared_session())
     try:
         users.change_password(_me_or_401(request), body.get("current"), body.get("new"), request.cookies.get(users.COOKIE))
     except ValueError as e:
         raise HTTPException(400, str(e))
     return {"ok": True}
+
+
+# ------------------------------- forgotten passwords -------------------------------
+def _reset_err(e: Exception):
+    msg = str(e)
+    return HTTPException(429 if msg.startswith("Too many") or msg.startswith("A few codes") else 400, msg)
+
+
+@app.post("/api/auth/reset/options")
+def reset_options(body: dict = Body(...)):
+    mode = auth_mode()
+    if mode == "open":
+        raise HTTPException(400, "Steward has no password to reset")
+    acct = recovery.account(str(body.get("username") or ""))
+    return {"mode": mode, "methods": recovery.methods(acct)}
+
+
+@app.post("/api/auth/reset/email")
+def reset_email(request: Request, body: dict = Body(...)):
+    try:
+        recovery.send_code(recovery.account(str(body.get("username") or "")), request.client.host if request.client else "?")
+    except recovery.ResetError as e:
+        raise _reset_err(e)
+    return {"ok": True}
+
+
+@app.post("/api/auth/reset/verify")
+def reset_verify(request: Request, body: dict = Body(...)):
+    acct = recovery.account(str(body.get("username") or ""))
+    try:
+        return {"ticket": recovery.verify(acct, str(body.get("method") or ""), body, request.client.host if request.client else "?")}
+    except recovery.ResetError as e:
+        raise _reset_err(e)
+
+
+@app.post("/api/auth/reset/finish")
+def reset_finish(request: Request, body: dict = Body(...)):
+    try:
+        recovery.finish(str(body.get("ticket") or ""), str(body.get("password") or ""))
+    except (recovery.ResetError, ValueError) as e:
+        raise _reset_err(e)
+    # Signed out everywhere, this browser too: sign in again with the new password (and 2FA, if on)
+    return _cookie(JSONResponse({"ok": True}), request, None)
+
+
+def _my_reset_key(request: Request) -> str:
+    u = _user(request)
+    if u:
+        return f"user:{u['id']}"
+    if auth_mode() == "password":
+        return "install"
+    raise HTTPException(400, "Steward has no password yet, so there's nothing to recover")
+
+
+def _check_my_password(request: Request, pw: str) -> None:
+    u = _user(request)
+    ok = users.check_password(pw or "", users.get(u["id"])["pw_hash"]) if u else users.shared_ok(config.USERNAME, pw)
+    if not ok:
+        raise HTTPException(400, "Your current password isn't right")
+
+
+@app.get("/api/me/recovery")
+def my_recovery(request: Request):
+    """What the Profile page shows under Password and recovery."""
+    mode = auth_mode()
+    if mode == "open":
+        return {"mode": mode}
+    key = _my_reset_key(request)
+    u = _user(request)
+    email = users.get(u["id"])["email"] if u else settings.get("profile_email")
+    return {"mode": mode, "username": u["username"] if u else config.USERNAME or None, "questions": recovery.questions(key),
+            "choices": recovery.QUESTIONS, "how_many": recovery.HOW_MANY, "email": email or None, "smtp": bool(config.SMTP_HOST),
+            "totp": bool(u and users.get(u["id"])["totp_enabled"]), "app_password": mode == "password" and bool(users.shared_pw_hash())}
+
+
+@app.put("/api/me/recovery/questions")
+def my_questions(request: Request, body: dict = Body(...)):
+    key = _my_reset_key(request)
+    _check_my_password(request, str(body.get("password") or ""))
+    try:
+        recovery.set_questions(key, body.get("items") or [])
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return my_recovery(request)
 
 
 @app.post("/api/me/2fa/setup")

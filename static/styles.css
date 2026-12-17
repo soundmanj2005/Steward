@@ -879,3 +879,29 @@ body[data-role="readonly"] #view-settings .switch { pointer-events: none; opacit
 .pf-photo-btns label.btn { display: inline-flex; flex-direction: row; font-size: 0.9rem; color: var(--text-primary); cursor: pointer; }
 .pf-actions { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 560px) { .profile-form { grid-template-columns: 1fr; } }
+
+/* Profile > Password and recovery (static/recovery.js, static/reset.js) */
+.recov-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.recov-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.recov-list li:last-child { border-bottom: 0; }
+.recov-list strong { display: block; font-weight: 600; }
+.recov-list small { display: block; color: var(--text-muted); margin-top: 2px; }
+.recov-list small.good { color: var(--good); }
+.sq-form { margin-top: 12px; }
+.sq-rows { display: grid; gap: 12px; }
+.sq-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 12px; }
+.sq-row label { font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; }
+.sq-row .sq-custom[hidden] { display: none; }
+.pw-reset { max-width: 420px; margin-top: 12px; padding: 4px 16px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.reset-flow .field { margin-top: 12px; }
+.reset-flow .field > label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+.reset-flow .input { width: 100%; min-width: 0; }
+.reset-flow .btn-primary { margin-top: 14px; }
+.reset-flow .reset-lead { font-size: 0.9rem; margin: 12px 0 0; }
+.reset-flow .note { color: var(--text-muted); font-size: 0.8rem; margin: 6px 0 0; }
+.reset-flow .err { color: var(--critical); background: color-mix(in srgb, var(--critical) 10%, transparent); border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; margin: 12px 0 0; }
+.reset-flow .reset-methods { border: 0; padding: 0; margin: 14px 0 0; }
+.reset-flow .reset-methods legend { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.reset-flow .reset-method { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
+.reset-flow .reset-show { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); }
+.reset-flow .back { display: block; margin: 12px 0 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.85rem; cursor: pointer; text-decoration: underline; padding: 0; }

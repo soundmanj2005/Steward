@@ -234,7 +234,7 @@ Change `.env` (or the container's settings on Unraid), then restart Steward.
 | `TZ` | Optional. Used only if you choose "From the host" under Settings > Time zone; normally Steward uses your browser's time zone. |
 | `STEWARD_SYNC_HOUR` | Hour (0 to 23) for the daily sync. Default 6. |
 | `RENTCAST_API_KEY` | Free key for monthly home value estimates. |
-| `STEWARD_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Email for alerts and the monthly digest. |
+| `STEWARD_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Email for alerts, the monthly digest and password reset codes. |
 | `ANTHROPIC_API_KEY` | Turns on **Ask** (you can also paste it in Settings). |
 | `STEWARD_BACKUP_PASSPHRASE`, `STEWARD_BACKUP_DIR`, `STEWARD_BACKUP_KEEP` | Nightly encrypted backups, where they go and how many to keep. |
 | `STEWARD_CORS_ORIGINS` | Browser apps allowed to call the read-only API. |
@@ -254,8 +254,12 @@ a license key, remove it under **Settings > License** on the old machine first.
   open a new window.
 - **The page won't load:** on your own computer use `127.0.0.1:8000`, not the server port; on a
   server use port `8090` and the server's IP address.
+- **Forgot your password:** use **Forgot your password?** on the sign-in page, if you set up an email or
+  security questions first (see [Resetting a forgotten password](#resetting-a-forgotten-password)).
 - **Locked out of the only owner account:** stop Steward and run `python -m app.users reset <name>`
-  on the server (in Docker: `docker exec -it steward python -m app.users reset <name>`).
+  on the server (in Docker: `docker exec -it steward python -m app.users reset <name>`). Without
+  personal sign-ins, `python -m app.users reset-shared` forgets a password set in Steward and goes
+  back to `STEWARD_PASSWORD`.
 - **Link a bank fails:** check the Plaid keys in `.env` match `PLAID_ENV`, then restart Steward.
 
 ## How to use Steward
@@ -866,6 +870,27 @@ Passwords are stored as scrypt hashes, and sessions last 30 days from your last 
 If you are ever locked out of the only owner account, stop Steward and run
 `python -m app.users reset <name>` on the server to set a new password and turn off two-step sign-in.
 
+### Resetting a forgotten password
+
+**Profile > Password and recovery** changes your password, and sets up how you'd reset it if you
+forget it. Set up at least one of these ahead of time:
+
+- **Email me a code:** a 6-digit code goes to the email on your Profile. Needs the `STEWARD_SMTP_*`
+  settings. Codes last 15 minutes and work once; at most 3 are sent per 15 minutes.
+- **Security questions:** pick three (from a list, or write your own). Answers are stored as scrypt
+  hashes and match without caring about capitals, spaces or punctuation.
+- **Authenticator app or a recovery code:** with two-step sign-in on (personal sign-ins only).
+
+Then **Forgot your password?** on the sign-in page (or **Forgot your current password?** on the
+Profile page) asks for one of them and lets you pick a new password. A reset signs that account out
+everywhere and sends a "your password was changed" email when it can. It doesn't turn off two-step
+sign-in, so a guessed answer alone still isn't enough to get in. Five wrong tries in 15 minutes
+pauses resets for that account and device.
+
+Without personal sign-ins, the shared password works the same way: a password changed or reset in
+Steward replaces `STEWARD_PASSWORD` (and signs everyone out). To go back to `STEWARD_PASSWORD`, run
+`python -m app.users reset-shared` on the server.
+
 ## Encrypted backups
 
 **Settings > Backups > Download encrypted backup** gives you one file holding the whole
@@ -962,6 +987,7 @@ A browser app on another port (say a Vite dev server on 5173) also needs
 | `app/credit.py` | Credit scores and report items, CSV import, the provider hook |
 | `app/splits.py` | Split transactions (the `tx_lines` view reports read from) |
 | `app/users.py` | People, roles, sessions and two-step sign-in |
+| `app/recovery.py` | Resetting a forgotten password: email code, security questions, authenticator |
 | `app/backup.py` | Encrypted backups, nightly and from the command line |
 | `app/main.py` | The JSON API, the static dashboard, and the once-a-day background sync |
 | `static/` | The dashboard (vanilla JS + a vendored Chart.js, no build step) |

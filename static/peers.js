@@ -20,6 +20,7 @@ async function loadProfile() {
   renderPfPhoto();
   renderProfile(ME.user);  // the round button picks up the name and photo
   if (!$("#reports-compare").hidden) loadPeers();
+  loadRecovery();
 }
 
 function initialsOf(name) {
@@ -59,7 +60,7 @@ async function saveProfile(body, status) {
   renderPfPhoto();
   if (p.mode === "users") await loadMe();  // the avatar shows the new name
   else renderProfile(ME.user);
-  loadPeers(); loadDashRetire(); loadHealthRank();
+  loadPeers(); loadDashRetire(); loadHealthRank(); loadRecovery();  // the email can change how you'd reset a password
   return p;
 }
 
