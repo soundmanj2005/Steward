@@ -159,8 +159,8 @@ Container Registry as `ghcr.io/soundmanj2005/steward:latest` (amd64 and arm64).
    curl -O https://raw.githubusercontent.com/soundmanj2005/steward/main/docker-compose.yml
    curl -o .env https://raw.githubusercontent.com/soundmanj2005/steward/main/.env.example
    ```
-2. Edit `.env`. Set `STEWARD_PASSWORD` (12+ characters, required) and `TZ` (for example
-   `America/New_York`). Add your Plaid keys now or later.
+2. Edit `.env`. Set `STEWARD_PASSWORD` (12+ characters, required). Add your Plaid keys now or
+   later. You don't need `TZ`: Steward picks up your browser's time zone.
 3. Start it:
    ```bash
    docker compose up -d
@@ -212,8 +212,9 @@ Unraid passes its own time zone to the container; to use a different one, pick i
 ### After it's running
 
 1. **Sign in** and accept the disclaimer.
-2. **Set your time zone** under **Settings > Time zone** (Docker starts on UTC unless you set `TZ`).
-   Steward uses it for "today", the daily sync hour, bill due dates and the digest.
+2. **Check your time zone** under **Settings > Time zone**. It's set automatically from the browser
+   you open Steward in; you can pin a different one there. Steward uses it for "today", the daily
+   sync hour, bill due dates and the digest.
 3. **Add yourself** under **Settings > People and sign-in** and turn on two-step sign-in. From then
    on everyone signs in with their own name, and `STEWARD_PASSWORD` is no longer used.
 4. **Get a free license key** and activate it under **Settings > License**
@@ -230,7 +231,7 @@ Change `.env` (or the container's settings on Unraid), then restart Steward.
 | `STEWARD_PASSWORD` | Sign-in password. Required (12+ characters) in Docker until you add people under **Settings > People**. |
 | `STEWARD_USERNAME` | Optional username to go with the password. |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Plaid keys for linking banks. `sandbox` for practice, `production` for real accounts. |
-| `TZ` | Your time zone, for example `America/Chicago`. |
+| `TZ` | Optional. Used only if you choose "Server default" under Settings > Time zone; normally Steward uses your browser's time zone. |
 | `STEWARD_SYNC_HOUR` | Hour (0 to 23) for the daily sync. Default 6. |
 | `RENTCAST_API_KEY` | Free key for monthly home value estimates. |
 | `STEWARD_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Email for alerts and the monthly digest. |

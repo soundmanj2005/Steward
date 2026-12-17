@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      - TZ=${TZ:-UTC}               # or pick one in the app: Settings > Time zone
+      - TZ=${TZ:-UTC}               # only for "Server default"; Steward normally uses your browser's time zone
     volumes:
       - ./data:/app/data          # database, encryption key, API token: back this up
     ports:

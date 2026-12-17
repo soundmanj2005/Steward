@@ -434,7 +434,7 @@ async def patch_settings(request: Request, body: dict = Body(...)):
         out = await asyncio.to_thread(settings.update, body)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    if "timezone" in body:
+    if "timezone" in body or "browser_timezone" in body:
         _restart_daily_loop()
     return {**out, "disclaimer": settings.disclaimer_state(_disclaimer_who(request))}
 
