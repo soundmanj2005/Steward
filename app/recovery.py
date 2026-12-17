@@ -3,7 +3,7 @@
 Three ways to prove it's you, whichever the person has set up:
   email      a 6-digit code sent to the email on their Profile (needs STEWARD_SMTP_* in .env)
   questions  answers to the security questions they picked on their Profile
-  totp       a code from their authenticator app, or one of their recovery codes (personal sign-ins only)
+  totp       a code from their authenticator app, or one of their two-step recovery codes (app/mfa.py)
 
 Passing one gives a short-lived reset ticket; the ticket sets the new password once. Resetting does
 not turn off two-step sign-in, so someone who guesses the answers still needs the phone to get in.
@@ -18,7 +18,7 @@ import secrets
 import threading
 import time
 
-from . import config, db, secure, users
+from . import config, db, mfa, users
 
 QUESTIONS = [
     "What was the name of your first pet?",
@@ -82,7 +82,7 @@ def methods(acct: dict | None) -> list[dict]:
     qs = questions(acct["key"])
     if qs:
         out.append({"kind": "questions", "label": "Answer my security questions", "questions": qs})
-    if acct["user"] and acct["user"]["totp_enabled"]:
+    if mfa.has_totp(acct["key"]):
         out.append({"kind": "totp", "label": "Use my authenticator app or a recovery code"})
     return out
 
@@ -185,16 +185,8 @@ def verify(acct: dict | None, method: str, body: dict, ip: str) -> str:
             _CODES.pop(acct["key"], None)
     elif acct and method == "questions":
         ok = _answers_ok(acct["key"], body.get("answers"))
-    elif acct and method == "totp" and acct["user"] and acct["user"]["totp_enabled"]:
-        u = users.get(acct["uid"])
-        secret = secure.decrypt(u["totp_secret_enc"]) if u["totp_secret_enc"] else None
-        step = users.totp_verify(secret, str(body.get("code") or ""), u["totp_last"]) if secret else None
-        if step is not None:
-            with db.connect() as c:
-                c.execute("UPDATE users SET totp_last=? WHERE id=?", (step, u["id"]))
-            ok = True
-        else:
-            ok = users._use_recovery(u, str(body.get("code") or ""))
+    elif acct and method == "totp" and mfa.has_totp(acct["key"]):
+        ok = mfa.check_app_or_recovery(acct["key"], str(body.get("code") or ""))
     if not ok:
         users._fail(f"reset|{ip}")
         if acct:

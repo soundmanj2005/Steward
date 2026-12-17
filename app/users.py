@@ -86,6 +86,8 @@ def init(c) -> None:
         c.execute("ALTER TABLE users ADD COLUMN email TEXT")  # Profile: their own email address
     if "photo" not in have:
         c.execute("ALTER TABLE users ADD COLUMN photo TEXT")  # Profile: small picture for the round button, as a data: URL
+    if "email_2fa" not in have:
+        c.execute("ALTER TABLE users ADD COLUMN email_2fa INTEGER DEFAULT 0")  # two-step sign-in by emailed code (app/mfa.py)
 
 
 def any_users() -> bool:
@@ -147,10 +149,11 @@ def qr_svg(text: str) -> str | None:
 
 # ----------------------------------- people ------------------------------------
 def _public(u: dict) -> dict:
+    mfa_on = bool(u["totp_enabled"] or u.get("email_2fa"))
     return {"id": u["id"], "username": u["username"], "display_name": u["display_name"] or u["username"], "role": u["role"],
-            "role_label": ROLES.get(u["role"], u["role"]), "totp_enabled": bool(u["totp_enabled"]), "disabled": bool(u["disabled"]),
+            "role_label": ROLES.get(u["role"], u["role"]), "totp_enabled": mfa_on, "disabled": bool(u["disabled"]),
             "created": u["created"], "last_login": u["last_login"], "birth_year": u["birth_year"], "zip": u["zip"],
-            "recovery_left": len(json.loads(u["recovery"] or "[]")) if u["totp_enabled"] else None}
+            "recovery_left": len(json.loads(u["recovery"] or "[]")) if mfa_on else None}
 
 
 def listing() -> list[dict]:
@@ -199,7 +202,7 @@ def update(uid: int, body: dict, by: dict | None) -> None:
         _check_new_password(body["password"], u["username"])
         sets["pw_hash"] = hash_password(body["password"])
     if body.get("reset_2fa"):
-        sets.update(totp_enabled=0, totp_secret_enc=None, totp_last=None, recovery=None)
+        sets.update(totp_enabled=0, totp_secret_enc=None, totp_last=None, recovery=None, email_2fa=0)
     if sets:
         with db.connect() as c:
             c.execute(f"UPDATE users SET {', '.join(k + '=?' for k in sets)} WHERE id=?", (*sets.values(), uid))
@@ -274,7 +277,6 @@ def _owners() -> int:
 
 # ----------------------------------- sign-in -----------------------------------
 _FAILS: dict[str, list[float]] = {}
-_TICKETS: dict[str, tuple[int, float]] = {}   # password checked, waiting for the 2FA code
 LOCK_AFTER, LOCK_SECONDS = 5, 15 * 60
 
 
@@ -298,7 +300,7 @@ class SignInError(Exception):
 
 
 def login(username: str, password: str, ip: str) -> dict:
-    """Step 1. Returns {"user"} when signed in, or {"ticket"} when a 2FA code is needed."""
+    """Step 1. Returns {"user"} when signed in, or {"ticket", ...} when a second step is needed (app/mfa.py)."""
     key = f"{ip}|{(username or '').lower()}"
     wait = _locked(key) or _locked(ip)
     if wait:
@@ -312,50 +314,10 @@ def login(username: str, password: str, ip: str) -> dict:
         _fail(ip)
         raise SignInError("Wrong username or password")
     _FAILS.pop(key, None)
-    if u["totp_enabled"]:
-        t = secrets.token_urlsafe(24)
-        now = time.time()
-        for k in [k for k, (_, exp) in _TICKETS.items() if exp < now]:
-            del _TICKETS[k]
-        _TICKETS[t] = (u["id"], now + 300)
-        return {"ticket": t}
+    from . import mfa
+    if mfa.enabled(f"user:{u['id']}"):
+        return mfa.new_ticket(f"user:{u['id']}")
     return {"user": u}
-
-
-def login_totp(ticket: str, code: str, ip: str) -> dict:
-    """Step 2: the 6-digit code from the authenticator app, or a recovery code."""
-    held = _TICKETS.get(ticket or "")
-    if not held or held[1] < time.time():
-        _TICKETS.pop(ticket or "", None)
-        raise SignInError("That took too long. Sign in again.")
-    if _locked(f"totp|{held[0]}"):
-        raise SignInError("Too many wrong codes. Wait 15 minutes and sign in again.")
-    u = get(held[0])
-    secret = secure.decrypt(u["totp_secret_enc"]) if u and u["totp_secret_enc"] else None
-    step = totp_verify(secret, code, u["totp_last"]) if secret else None
-    if step is not None:
-        with db.connect() as c:
-            c.execute("UPDATE users SET totp_last=? WHERE id=?", (step, u["id"]))
-    elif not _use_recovery(u, code):
-        _fail(f"totp|{held[0]}")
-        _fail(ip)
-        raise SignInError("That code isn't right. Codes change every 30 seconds.")
-    _TICKETS.pop(ticket, None)
-    return {"user": u}
-
-
-def _use_recovery(u: dict, code: str) -> bool:
-    c = "".join(ch for ch in str(code or "").lower() if ch.isalnum())
-    if len(c) != 10:
-        return False
-    hashes = json.loads(u["recovery"] or "[]")
-    h = hashlib.sha256(c.encode()).hexdigest()
-    if h not in hashes:
-        return False
-    hashes.remove(h)
-    with db.connect() as conn:
-        conn.execute("UPDATE users SET recovery=? WHERE id=?", (json.dumps(hashes), u["id"]))
-    return True
 
 
 def start_session(uid: int, agent: str = "") -> str:
@@ -454,8 +416,9 @@ def clear_shared_password() -> None:
         c.execute("DELETE FROM shared_sessions")
 
 
-def login_shared(username: str, password: str, ip: str) -> str:
-    """Sign-in with the shared password (and STEWARD_USERNAME, when set). Returns a session token."""
+def login_shared(username: str, password: str, ip: str) -> dict:
+    """Sign-in with the shared password (and STEWARD_USERNAME, when set). Returns {"token"}, or
+    {"ticket", ...} when two-step sign-in is on and a code is needed next."""
     key = f"shared|{ip}"
     wait = _locked(key)
     if wait:
@@ -464,7 +427,10 @@ def login_shared(username: str, password: str, ip: str) -> str:
         _fail(key)
         raise SignInError("Wrong username or password" if config.USERNAME else "Wrong password")
     _FAILS.pop(key, None)
-    return new_shared_session()
+    from . import mfa
+    if mfa.enabled("install"):
+        return mfa.new_ticket("install")
+    return {"token": new_shared_session()}
 
 
 def new_shared_session() -> str:
@@ -509,37 +475,6 @@ def change_password(u: dict, current: str, new: str, keep_token: str | None) -> 
         c.execute("DELETE FROM sessions WHERE user_id=? AND token_hash != ?", (u["id"], keep))
 
 
-def totp_setup(u: dict) -> dict:
-    """Makes a new secret (not active until a code from it is confirmed)."""
-    secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
-    with db.connect() as c:
-        c.execute("UPDATE users SET totp_secret_enc=?, totp_enabled=0, totp_last=NULL WHERE id=?", (secure.encrypt(secret), u["id"]))
-    from urllib.parse import quote
-    uri = f"otpauth://totp/{quote(ISSUER)}:{quote(u['username'])}?secret={secret}&issuer={quote(ISSUER)}&digits=6&period=30"
-    return {"secret": " ".join(secret[i:i + 4] for i in range(0, len(secret), 4)), "uri": uri, "qr_svg": qr_svg(uri)}
-
-
-def totp_enable(u: dict, code: str) -> list[str]:
-    u = get(u["id"])
-    if not u["totp_secret_enc"]:
-        raise ValueError("Start the setup first")
-    step = totp_verify(secure.decrypt(u["totp_secret_enc"]), code, None)
-    if step is None:
-        raise ValueError("That code doesn't match. Check the time on your phone is set automatically, and try the newest code.")
-    codes = [secrets.token_hex(5) for _ in range(8)]
-    with db.connect() as c:
-        c.execute("UPDATE users SET totp_enabled=1, totp_last=?, recovery=? WHERE id=?",
-                  (step, json.dumps([hashlib.sha256(x.encode()).hexdigest() for x in codes]), u["id"]))
-    return [f"{x[:5]}-{x[5:]}" for x in codes]
-
-
-def totp_disable(u: dict, password: str) -> None:
-    if not check_password(password or "", u["pw_hash"]):
-        raise ValueError("Your password isn't right")
-    with db.connect() as c:
-        c.execute("UPDATE users SET totp_enabled=0, totp_secret_enc=NULL, totp_last=NULL, recovery=NULL WHERE id=?", (u["id"],))
-
-
 # ------------------------------------ access -----------------------------------
 # What each role may do, checked by the auth middleware in main.py.
 OWNER_ONLY = ("/api/users", "/api/backup", "/api/token", "/api/demo", "/api/assistant/key", "/api/ledger/close/", "/api/license/")
@@ -577,11 +512,19 @@ def _cli() -> None:
         clear_shared_password()
         print("Done. The password set in Steward is gone; sign in with STEWARD_PASSWORD again.")
         return
+    if args == ["shared-2fa-off"]:
+        db.init()
+        from . import mfa
+        mfa.turn_off_all("install")
+        print("Done. Two-step sign-in is off for the shared password. Turn it on again under Profile > Password and recovery.")
+        return
     if len(args) != 2 or args[0] != "reset":
         print("usage: python -m app.users reset <name>")
         print("       Sets a new password, turns off two-step sign-in and signs that person out everywhere.")
         print("       python -m app.users reset-shared")
         print("       Without personal sign-ins: forgets a password set in Steward and goes back to STEWARD_PASSWORD.")
+        print("       python -m app.users shared-2fa-off")
+        print("       Without personal sign-ins: turns off two-step sign-in (lost phone and recovery codes).")
         sys.exit(2)
     db.init()
     row = db.rows("SELECT * FROM users WHERE username=?", (args[1],))
@@ -596,7 +539,7 @@ def _cli() -> None:
     except ValueError as e:
         sys.exit(str(e))
     with db.connect() as c:
-        c.execute("UPDATE users SET pw_hash=?, totp_enabled=0, totp_secret_enc=NULL, totp_last=NULL, recovery=NULL, disabled=0 WHERE id=?",
+        c.execute("UPDATE users SET pw_hash=?, totp_enabled=0, totp_secret_enc=NULL, totp_last=NULL, recovery=NULL, email_2fa=0, disabled=0 WHERE id=?",
                   (hash_password(pw), row[0]["id"]))
         c.execute("DELETE FROM sessions WHERE user_id=?", (row[0]["id"],))
     print(f"Done. {row[0]['username']} can sign in with the new password; set up two-step sign-in again under Settings.")

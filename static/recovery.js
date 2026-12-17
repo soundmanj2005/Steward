@@ -33,12 +33,110 @@ async function loadRecovery() {
   rows.push(`<li><div><strong>Security questions</strong>
       <small class="${n ? "good" : ""}">${n ? `✓ Set: ${RECOV.questions.map(esc).join(" · ")}` : "Not set up."}</small></div>
       <button class="btn" type="button" id="sq-edit">${n ? "Change" : "Set up"}</button></li>`);
-  if (!shared) {
-    rows.push(`<li><div><strong>Authenticator app or recovery code</strong>
-        <small class="${RECOV.totp ? "good" : ""}">${RECOV.totp ? "✓ Ready. Uses your two-step sign-in app, or one of its recovery codes." : "Turn on two-step sign-in above to use this too."}</small></div></li>`);
-  }
+  rows.push(`<li><div><strong>Authenticator app or recovery code</strong>
+      <small class="${RECOV.totp ? "good" : ""}">${RECOV.totp ? "✓ Ready. Uses your authenticator app, or one of your recovery codes." : "Turn on the authenticator app under Two-step sign-in above to use this too."}</small></div></li>`);
   $("#recov-list").innerHTML = rows.join("");
   $("#sq-edit").onclick = openQuestions;
+  renderMfa();
+}
+
+/* ---------------- Two-step sign-in (optional): authenticator app and/or emailed codes ---------------- */
+function renderMfa() {
+  const m = RECOV.mfa;
+  const mailNote = !m.smtp
+    ? "Steward can't send email yet: add STEWARD_SMTP_HOST, STEWARD_SMTP_USER and STEWARD_SMTP_PASSWORD to .env (or the Unraid template) and restart."
+    : !m.email_to ? "Add your email to your profile above first." : `Codes go to ${esc(m.email_to)}, the email on your profile.`;
+  const rows = [
+    `<li><div><strong>Authenticator app</strong>
+      <small class="${m.totp ? "good" : ""}">${m.totp ? "✓ On. Signing in asks for the 6-digit code from your app."
+        : "Off. Works with Google Authenticator, Microsoft Authenticator, 1Password, Authy and others, even with no signal."}</small></div>
+      <button class="btn" type="button" id="mfa-totp">${m.totp ? "Turn off" : "Set up"}</button></li>`,
+    `<li><div><strong>Email me a code</strong>
+      <small class="${m.email ? "good" : ""}">${m.email ? `✓ On. ${mailNote}` : `Off. ${mailNote}`}</small></div>
+      <button class="btn" type="button" id="mfa-email" ${!m.email && (!m.smtp || !m.email_to) ? "disabled" : ""}>${m.email ? "Turn off" : "Set up"}</button></li>`,
+  ];
+  if (m.on) {
+    rows.push(`<li><div><strong>Recovery codes</strong>
+      <small>${m.recovery_left} left. Each one works once in place of a code, if you lose your phone or email stops working.</small></div>
+      <button class="btn" type="button" id="mfa-codes">New codes</button></li>`);
+  }
+  $("#mfa-list").innerHTML = rows.join("");
+  $("#mfa-h").textContent = m.on ? "Two-step sign-in (on)" : "Two-step sign-in (optional, off)";
+  $("#mfa-totp").onclick = () => (m.totp ? mfaOff("totp") : mfaTotpSetup());
+  $("#mfa-email").onclick = () => (m.email ? mfaOff("email") : mfaEmailSetup());
+  $("#mfa-codes") && ($("#mfa-codes").onclick = mfaNewCodes);
+}
+
+const MFA_PW = `<label>Your current password <input id="mfa-pw" class="input" type="password" autocomplete="current-password" required></label>`;
+function mfaPanel(html, onsubmit) {
+  const f = $("#mfa-form");
+  f.innerHTML = html;
+  f.hidden = false;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector("button[type=submit]");
+    if (btn) btn.disabled = true;
+    try { await onsubmit(); } catch (err) { banner(esc(err.message), 6000); } finally { if (btn) btn.disabled = false; }
+  };
+  f.querySelector("[data-cancel]")?.addEventListener("click", mfaClose);
+  f.scrollIntoView({ block: "nearest" });
+  f.querySelector("input")?.focus();
+}
+function mfaClose() { const f = $("#mfa-form"); f.hidden = true; f.innerHTML = ""; }
+const mfaButtons = (label) => `<div class="filters wide"><button class="btn btn-primary" type="submit">${label}</button>
+  <button class="btn" type="button" data-cancel>Cancel</button></div>`;
+
+function mfaShowCodes(codes, lead) {
+  if (!codes) { mfaClose(); banner(lead + " Your recovery codes still work.", 5000); return loadRecovery(); }
+  mfaPanel(`<p class="good wide">✓ ${esc(lead)}</p>
+    <p class="card-sub wide">Save these recovery codes somewhere safe (a password manager is ideal). Each one works once in place of a code:</p>
+    <pre class="code wide">${codes.map(esc).join("\n")}</pre>
+    <div class="filters wide"><button class="btn btn-primary" type="submit">I saved them</button></div>`, async () => { mfaClose(); loadRecovery(); });
+}
+
+function mfaTotpSetup() {
+  mfaPanel(`<p class="card-sub wide">Type your password to start. Steward then shows a QR code to scan.</p>${MFA_PW}${mfaButtons("Continue")}`, async () => {
+    const s = await api("/api/me/2fa/setup", { method: "POST", body: JSON.stringify({ password: $("#mfa-pw").value }) });
+    mfaPanel(`<div class="tfa-box wide">${s.qr_svg ? `<div class="qr">${s.qr_svg}</div>` : ""}
+      <div><ol class="tips"><li>Open your authenticator app and add an account by scanning this code${s.qr_svg ? "" : " (or typing the key)"}.</li>
+        <li>Or type this key: <code class="key">${esc(s.secret)}</code></li><li>Enter the 6-digit code it shows.</li></ol>
+        <label>Code from the app <input id="mfa-code" class="input short-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required></label>
+      </div></div>${mfaButtons("Turn on")}`, async () => {
+      const r = await api("/api/me/2fa/enable", { method: "POST", body: JSON.stringify({ code: $("#mfa-code").value }) });
+      mfaShowCodes(r.recovery_codes, "The authenticator app is on. Other devices were signed out.");
+    });
+  });
+}
+
+function mfaEmailSetup() {
+  mfaPanel(`<p class="card-sub wide">Steward emails a code to ${esc(RECOV.mfa.email_to || "")} to make sure it arrives.</p>${MFA_PW}${mfaButtons("Send a code")}`, async () => {
+    await api("/api/me/2fa/email/send", { method: "POST", body: JSON.stringify({ password: $("#mfa-pw").value }) });
+    mfaPanel(`<p class="card-sub wide">Sent. Check your email (and spam) for the 6-digit code.</p>
+      <label>Code from the email <input id="mfa-code" class="input short-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required></label>
+      ${mfaButtons("Turn on")}`, async () => {
+      const r = await api("/api/me/2fa/email/enable", { method: "POST", body: JSON.stringify({ code: $("#mfa-code").value }) });
+      mfaShowCodes(r.recovery_codes, "Email codes are on. Other devices were signed out.");
+    });
+  });
+}
+
+function mfaOff(kind) {
+  const what = kind === "totp" ? "the authenticator app" : "email codes";
+  const other = kind === "totp" ? RECOV.mfa.email : RECOV.mfa.totp;
+  mfaPanel(`<p class="card-sub wide">Turn off ${what}? ${other ? "The other way stays on." : "Two-step sign-in will be off: your password alone opens Steward, and your recovery codes stop working."}</p>
+    ${MFA_PW}${mfaButtons("Turn off")}`, async () => {
+    await api(kind === "totp" ? "/api/me/2fa/disable" : "/api/me/2fa/email/disable", { method: "POST", body: JSON.stringify({ password: $("#mfa-pw").value }) });
+    mfaClose();
+    banner(`Turned off ${what}.`, 4000);
+    loadRecovery();
+  });
+}
+
+function mfaNewCodes() {
+  mfaPanel(`<p class="card-sub wide">New recovery codes replace all the old ones.</p>${MFA_PW}${mfaButtons("Make new codes")}`, async () => {
+    const r = await api("/api/me/2fa/codes", { method: "POST", body: JSON.stringify({ password: $("#mfa-pw").value }) });
+    mfaShowCodes(r.recovery_codes, "New recovery codes made; the old ones no longer work.");
+  });
 }
 
 function openQuestions() {

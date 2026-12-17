@@ -215,7 +215,7 @@ Unraid passes its own time zone to the container; to use a different one, pick i
 2. **Check your time zone** under **Settings > Time zone**. It's set automatically from the browser
    you open Steward in; you can pin a different one there. Steward uses it for "today", the daily
    sync hour, bill due dates and the digest.
-3. **Add yourself** under **Settings > People and sign-in** and turn on two-step sign-in. From then
+3. **Add yourself** under **Settings > People and sign-in** and, if you like, turn on two-step sign-in (Profile > Password and recovery). From then
    on everyone signs in with their own name, and `STEWARD_PASSWORD` is no longer used.
 4. **Get a free license key** and activate it under **Settings > License**
    (see [Getting a license key](#getting-a-license-key)).
@@ -861,14 +861,33 @@ in straight away. From then on everyone signs in with their own username and pas
 | Full access | everything except people, backups and the API token (a spouse) |
 | View only | look at every tab and download reports, but change nothing (an accountant) |
 
-Under **Settings > Your sign-in**, turn on **two-step sign-in**: scan the QR code with
-Google Authenticator, 1Password, Authy or any authenticator app, then type the code it
-shows. Save the 8 recovery codes it gives you; each one signs you in once if you lose your phone.
+Each person can turn on **two-step sign-in** for their own sign-in (see below).
 Five wrong passwords in 15 minutes pauses sign-in from that device for 15 minutes.
 Passwords are stored as scrypt hashes, and sessions last 30 days from your last visit.
 
 If you are ever locked out of the only owner account, stop Steward and run
 `python -m app.users reset <name>` on the server to set a new password and turn off two-step sign-in.
+
+### Two-step sign-in (optional)
+
+Two-step sign-in is **off unless you turn it on**. It works with personal sign-ins and with the
+shared `STEWARD_PASSWORD`. Turn it on under **Profile > Password and recovery > Two-step sign-in**,
+with either or both of:
+
+- **Authenticator app:** scan the QR code with Google Authenticator, Microsoft Authenticator,
+  1Password, Authy or any authenticator app, then type the code it shows.
+- **Email me a code:** each sign-in emails a 6-digit code to the email on your Profile (good for
+  10 minutes, once). Needs the `STEWARD_SMTP_*` settings; Steward sends a test code before turning it on.
+
+Turning on the first one gives you 8 recovery codes. Each signs you in once in place of a code, if
+you lose your phone or email stops arriving; **New codes** on the same card replaces them. Turning
+a way on signs out your other devices. Turning one off needs your password. Five wrong codes in
+15 minutes pauses sign-in for that account for 15 minutes.
+
+With two-step sign-in on for the shared password, scripts can no longer sign in with HTTP Basic
+auth (the password alone isn't enough). The `/api/v1/` API for other apps uses its own token and
+isn't affected. Locked out? Stop Steward and run `python -m app.users shared-2fa-off` on the server
+(shared password), or `python -m app.users reset <name>` (personal sign-ins).
 
 ### Resetting a forgotten password
 
@@ -879,7 +898,7 @@ forget it. Set up at least one of these ahead of time:
   settings. Codes last 15 minutes and work once; at most 3 are sent per 15 minutes.
 - **Security questions:** pick three (from a list, or write your own). Answers are stored as scrypt
   hashes and match without caring about capitals, spaces or punctuation.
-- **Authenticator app or a recovery code:** with two-step sign-in on (personal sign-ins only).
+- **Authenticator app or a recovery code:** with the authenticator app turned on under two-step sign-in.
 
 Then **Forgot your password?** on the sign-in page (or **Forgot your current password?** on the
 Profile page) asks for one of them and lets you pick a new password. A reset signs that account out
