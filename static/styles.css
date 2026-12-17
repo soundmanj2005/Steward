@@ -168,6 +168,7 @@ main { padding: 16px; max-width: 1180px; margin: 0 auto; }
 .tile-value { font-size: 1.7rem; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .tile-delta { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
 .tiles-money { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tiles-money:has(> .feature-off) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tile-link { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s; }
 .tile-link:hover, .tile-link:focus-visible { border-color: var(--accent, var(--text-muted)); }
 @media (max-width: 560px) {

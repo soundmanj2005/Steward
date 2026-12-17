@@ -125,12 +125,11 @@ async function loadSummary() {
   $("#t-cash-sub").textContent = s.cash_accounts ? n(s.cash_accounts, "bank account") : "No bank accounts yet";
   $("#t-invest").textContent = usd(s.investments ?? 0);
   $("#t-invest-sub").textContent = s.investment_accounts ? n(s.investment_accounts, "account") : "No investment accounts yet";
-  $("#t-debt").textContent = usd(s.debt ?? s.liabilities);
-  $("#t-debt").className = "tile-value" + ((s.debt ?? s.liabilities) > 0 ? " down" : "");
   const parts = [];
   if (s.credit_card_accounts) parts.push(`Cards ${usd(s.credit_cards)}`);
   if (s.loan_accounts) parts.push(`Loans ${usd(s.loans)}`);
   $("#t-debt-sub").textContent = parts.length ? parts.join(" · ") : "Nothing owed";
+  if (on("bills")) loadDashBills();
   const d = $("#t-change");
   if (s.change_30d === null) {
     d.textContent = "";
@@ -138,6 +137,28 @@ async function loadSummary() {
     d.textContent = `${signed(s.change_30d)} in 30 days`;
     d.className = "tile-delta " + (s.change_30d >= 0 ? "up" : "down");
   }
+}
+
+// Dashboard "Upcoming bills" tile: what's due in the next 30 days (same set as the Bills tab's "Due in next 30 days").
+async function loadDashBills() {
+  const d = await api("/api/bills");
+  const today = new Date().toISOString().slice(0, 10);
+  const daysTo = (iso) => Math.round((new Date(iso) - new Date(today)) / 86400000);
+  const soon = d.bills
+    .map((b) => ({ ...b, when: b.state === "paid" ? b.next_due : b.due }))
+    .filter((b) => (b.state === "paid" ? daysTo(b.next_due) : b.days) <= 30)
+    .sort((a, b) => (a.when < b.when ? -1 : 1));
+  const v = $("#t-bills"), sub = $("#t-bills-sub");
+  v.textContent = usd(d.totals.due_30);
+  v.className = "tile-value" + (d.totals.overdue ? " down" : "");
+  if (!d.bills.length) { sub.textContent = "No bills yet"; return; }
+  if (!soon.length) { sub.textContent = "Nothing due in 30 days"; return; }
+  const next = soon.find((b) => b.state !== "paid" && b.state !== "overdue") || soon.find((b) => b.state !== "overdue");
+  const parts = [];
+  if (d.totals.overdue) parts.push(`${d.totals.overdue} overdue`);
+  parts.push(`${soon.length} due in 30 days`);
+  if (next) parts.push(`next ${next.name} ${next.state === "due_today" ? "today" : dayLabel(next.when)}`);
+  sub.textContent = parts.join(" · ");
 }
 
 async function loadNetWorth() {

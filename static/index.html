@@ -68,10 +68,11 @@
         <div class="tile-label">Assets</div>
         <div class="tile-value" id="t-assets">—</div>
       </div>
-      <div class="tile">
+      <button type="button" class="tile tile-link" data-go="debt" title="See your debt payoff plan">
         <div class="tile-label">Liabilities</div>
         <div class="tile-value" id="t-liabilities">—</div>
-      </div>
+        <div class="tile-delta" id="t-debt-sub"></div>
+      </button>
       <div class="tile">
         <div class="tile-label">This month</div>
         <div class="tile-value" id="t-month">—</div>
@@ -79,7 +80,7 @@
       </div>
     </div>
 
-    <div class="tiles tiles-money" aria-label="Cash, investments and debt">
+    <div class="tiles tiles-money" aria-label="Cash, investments and upcoming bills">
       <button type="button" class="tile tile-link" data-go="accounts" title="See your bank accounts">
         <div class="tile-label">Cash on hand</div>
         <div class="tile-value" id="t-cash">—</div>
@@ -90,10 +91,10 @@
         <div class="tile-value" id="t-invest">—</div>
         <div class="tile-delta" id="t-invest-sub"></div>
       </button>
-      <button type="button" class="tile tile-link" data-go="debt" title="See your debt payoff plan">
-        <div class="tile-label">Debt</div>
-        <div class="tile-value" id="t-debt">—</div>
-        <div class="tile-delta" id="t-debt-sub"></div>
+      <button type="button" class="tile tile-link" data-go="bills" data-feature="bills" title="See your bills">
+        <div class="tile-label">Upcoming bills</div>
+        <div class="tile-value" id="t-bills">—</div>
+        <div class="tile-delta" id="t-bills-sub"></div>
       </button>
     </div>
 
