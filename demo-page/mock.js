@@ -767,8 +767,9 @@
       plans[o].months_saved = base.months && plans[o].months ? base.months - plans[o].months : null;
     }
     const best = ["avalanche", "snowball"].sort((a, b) => plans[a].total_interest - plans[b].total_interest || (plans[a].months || 600) - (plans[b].months || 600))[0];
+    const same_plan = plans.avalanche.debts.map((x) => x.account_id).join("|") === plans.snowball.debts.map((x) => x.account_id).join("|");
     const cards = items.filter((d) => d.kind === "credit card"), wl = cards.filter((d) => d.credit_limit);
-    return { debts: items, extra, plans, best, total_balance: r2(active.reduce((s, d) => s + d.balance, 0)),
+    return { debts: items, extra, plans, best, same_plan, total_balance: r2(active.reduce((s, d) => s + d.balance, 0)),
       total_minimum: r2(active.reduce((s, d) => s + d.min_payment, 0)), monthly_interest: r2(active.reduce((s, d) => s + d.monthly_interest, 0)),
       utilization: wl.length ? Math.round(wl.reduce((s, d) => s + d.balance, 0) / wl.reduce((s, d) => s + d.credit_limit, 0) * 1000) / 10 : null,
       cards: cards.map((d) => ({ name: d.name, balance: d.balance, limit: d.credit_limit, percent: d.credit_limit ? Math.round(d.balance / d.credit_limit * 1000) / 10 : null })) };

@@ -176,11 +176,14 @@ def plan(extra: float = 0.0) -> dict:
         p["interest_saved"] = round(base["total_interest"] - p["total_interest"], 2) if not base["stuck"] else None
         p["months_saved"] = (base["months"] - p["months"]) if base["months"] and p["months"] else None
     best = min(("avalanche", "snowball"), key=lambda o: (plans[o]["total_interest"], plans[o]["months"] or MAX_MONTHS))
+    # When the smallest balance also has the highest rate (common), both plans pay debts off in
+    # the same order and are the same plan: same numbers and the same line on the chart.
+    same_plan = [x["account_id"] for x in plans["avalanche"]["debts"]] == [x["account_id"] for x in plans["snowball"]["debts"]]
     cards = [d for d in items if d["kind"] == "credit card"]
     with_limit = [d for d in cards if d["credit_limit"]]
     util = round(sum(d["balance"] for d in with_limit) / sum(d["credit_limit"] for d in with_limit) * 100, 1) if with_limit else None
     return {
-        "debts": items, "extra": extra, "plans": plans, "best": best,
+        "debts": items, "extra": extra, "plans": plans, "best": best, "same_plan": same_plan,
         "total_balance": round(sum(d["balance"] for d in active), 2),
         "total_minimum": round(sum(d["min_payment"] for d in active), 2),
         "monthly_interest": round(sum(d["monthly_interest"] for d in active), 2),
