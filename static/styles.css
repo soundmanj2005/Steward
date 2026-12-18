@@ -518,6 +518,9 @@ table.data td small.warn { color: #b07800; }
 .cell-btn.typical { color: var(--text-muted); font-style: italic; }
 #debt-table td small, #debt-table td strong { display: block; }
 .debt-same { margin: 0 0 10px; }
+.debt-plan[data-plan] { cursor: pointer; transition: opacity 0.15s; }
+.debt-plan[data-plan]:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.debt-plan.off { opacity: 0.45; border-left-style: dashed; }
 .debt-order { padding-left: 20px; margin: 0; font-size: 0.9rem; }
 .debt-order li + li { margin-top: 4px; }
 .tax-quarters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 6px; }

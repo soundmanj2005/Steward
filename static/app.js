@@ -1800,6 +1800,17 @@ function drawSpendTrend() {
 }
 
 /* -------------------------------------- debt payoff -------------------------------------- */
+// Plans switched off on the payoff chart (by clicking a plan card or its legend entry). Kept
+// for the session so pressing Compare with a new extra amount doesn't bring them back.
+const debtHidden = new Set();
+const DEBT_PLANS = ["avalanche", "snowball", "minimum"];
+function toggleDebtPlan(k) {
+  if (debtHidden.has(k)) debtHidden.delete(k); else debtHidden.add(k);
+  const ch = charts["chart-debt"];
+  if (ch) { ch.setDatasetVisibility(DEBT_PLANS.indexOf(k), !debtHidden.has(k)); ch.update(); }
+  const card = $(`.debt-plan[data-plan="${k}"]`);
+  if (card) { card.classList.toggle("off", debtHidden.has(k)); card.setAttribute("aria-pressed", String(!debtHidden.has(k))); }
+}
 async function loadDebts() {
   if (!on("debts")) return;
   const extra = Number($("#debt-extra").value) || 0;
@@ -1811,7 +1822,8 @@ async function loadDebts() {
   const when = (p) => p.debt_free ? monthYear(p.debt_free) : p.stuck ? "never (payments don't cover interest)" : "over 50 years";
   $("#debt-plans").innerHTML = ["avalanche", "snowball", "minimum"].map((k) => {
     const p = P[k];
-    return `<div class="debt-plan${k === d.best ? " best" : ""}" style="border-color:${colors[k]}">
+    return `<div class="debt-plan${k === d.best ? " best" : ""}${debtHidden.has(k) ? " off" : ""}" data-plan="${k}" role="button" tabindex="0"
+      aria-pressed="${!debtHidden.has(k)}" title="Click to show or hide this plan on the chart" style="border-color:${colors[k]}">
       <div class="tile-label">${label[k]}${k === d.best ? ' <span class="pill">cheapest</span>' : k !== "minimum" && d.same_plan ? ' <span class="pill">same plan</span>' : ""}</div>
       <strong>Debt-free ${when(p)}</strong>
       <div class="small">${usd(p.monthly_payment)}/month · ${usd(p.total_interest)} interest</div>
@@ -1828,8 +1840,13 @@ async function loadDebts() {
   const style = { avalanche: { borderWidth: 4, order: 1 }, snowball: { borderDash: [7, 5], order: 0 }, minimum: { borderDash: [3, 4], order: 2 } };
   const opts = baseOptions();
   opts.plugins.legend.labels.sort = (a, b) => a.datasetIndex - b.datasetIndex;
-  render("chart-debt", { type: "line", data: { labels, datasets: ["avalanche", "snowball", "minimum"].map((k) =>
-    lineDs(label[k], pad(P[k].series), colors[k], { fill: false, backgroundColor: colors[k], ...style[k] })) }, options: opts });
+  opts.plugins.legend.onClick = (e, item) => toggleDebtPlan(DEBT_PLANS[item.datasetIndex]);
+  render("chart-debt", { type: "line", data: { labels, datasets: DEBT_PLANS.map((k) =>
+    lineDs(label[k], pad(P[k].series), colors[k], { fill: false, backgroundColor: colors[k], hidden: debtHidden.has(k), ...style[k] })) }, options: opts });
+  $$(".debt-plan[data-plan]").forEach((c) => {
+    c.onclick = () => toggleDebtPlan(c.dataset.plan);
+    c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleDebtPlan(c.dataset.plan); } };
+  });
   const gap = Math.max(...P.avalanche.series.map((v, i) => Math.abs(v - (P.snowball.series[i] ?? 0))), 0);
   const close = !d.same_plan && P.avalanche.series.length && gap <= Math.max(P.avalanche.series[0] * 0.02, 50);
   const firstNames = P.avalanche.debts.slice(0, 3).map((x) => esc(x.name));
