@@ -1800,6 +1800,17 @@ function drawSpendTrend() {
 }
 
 /* -------------------------------------- debt payoff -------------------------------------- */
+// Plans switched off on the payoff chart (by clicking a plan card or its legend entry). Kept
+// for the session so pressing Compare with a new extra amount doesn't bring them back.
+const debtHidden = new Set();
+const DEBT_PLANS = ["avalanche", "snowball", "minimum"];
+function toggleDebtPlan(k) {
+  if (debtHidden.has(k)) debtHidden.delete(k); else debtHidden.add(k);
+  const ch = charts["chart-debt"];
+  if (ch) { ch.setDatasetVisibility(DEBT_PLANS.indexOf(k), !debtHidden.has(k)); ch.update(); }
+  const card = $(`.debt-plan[data-plan="${k}"]`);
+  if (card) { card.classList.toggle("off", debtHidden.has(k)); card.setAttribute("aria-pressed", String(!debtHidden.has(k))); }
+}
 async function loadDebts() {
   if (!on("debts")) return;
   const extra = Number($("#debt-extra").value) || 0;
@@ -1811,8 +1822,9 @@ async function loadDebts() {
   const when = (p) => p.debt_free ? monthYear(p.debt_free) : p.stuck ? "never (payments don't cover interest)" : "over 50 years";
   $("#debt-plans").innerHTML = ["avalanche", "snowball", "minimum"].map((k) => {
     const p = P[k];
-    return `<div class="debt-plan${k === d.best ? " best" : ""}" style="border-color:${colors[k]}">
-      <div class="tile-label">${label[k]}${k === d.best ? ' <span class="pill">cheapest</span>' : ""}</div>
+    return `<div class="debt-plan${k === d.best ? " best" : ""}${debtHidden.has(k) ? " off" : ""}" data-plan="${k}" role="button" tabindex="0"
+      aria-pressed="${!debtHidden.has(k)}" title="Click to show or hide this plan on the chart" style="border-color:${colors[k]}">
+      <div class="tile-label">${label[k]}${k === d.best ? ' <span class="pill">cheapest</span>' : k !== "minimum" && d.same_plan ? ' <span class="pill">same plan</span>' : ""}</div>
       <strong>Debt-free ${when(p)}</strong>
       <div class="small">${usd(p.monthly_payment)}/month · ${usd(p.total_interest)} interest</div>
       ${p.interest_saved ? `<div class="small good">Saves ${usd(p.interest_saved)}${p.months_saved ? ` and ${p.months_saved} months` : ""}</div>` : k === "minimum" ? `<div class="small muted">No extra, no rollover</div>` : ""}
@@ -1823,8 +1835,27 @@ async function loadDebts() {
   const pad = (s) => s.concat(Array(Math.max(len - s.length, 0)).fill(0)).slice(0, Math.min(len, 361));
   const now = new Date();
   const labels = Array.from({ length: Math.min(len, 361) }, (_, i) => new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" }));
-  render("chart-debt", { type: "line", data: { labels, datasets: ["avalanche", "snowball", "minimum"].map((k) =>
-    lineDs(label[k], pad(P[k].series), colors[k], { fill: false, borderDash: k === "minimum" ? [5, 4] : undefined, backgroundColor: colors[k] })) }, options: baseOptions() });
+  // Avalanche and Snowball often land on (or within a few dollars of) the same line, so draw
+  // Snowball dashed on top of a wider Avalanche line: both stay visible where they overlap.
+  const style = { avalanche: { borderWidth: 4, order: 1 }, snowball: { borderDash: [7, 5], order: 0 }, minimum: { borderDash: [3, 4], order: 2 } };
+  const opts = baseOptions();
+  opts.plugins.legend.labels.sort = (a, b) => a.datasetIndex - b.datasetIndex;
+  opts.plugins.legend.onClick = (e, item) => toggleDebtPlan(DEBT_PLANS[item.datasetIndex]);
+  render("chart-debt", { type: "line", data: { labels, datasets: DEBT_PLANS.map((k) =>
+    lineDs(label[k], pad(P[k].series), colors[k], { fill: false, backgroundColor: colors[k], hidden: debtHidden.has(k), ...style[k] })) }, options: opts });
+  $$(".debt-plan[data-plan]").forEach((c) => {
+    c.onclick = () => toggleDebtPlan(c.dataset.plan);
+    c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleDebtPlan(c.dataset.plan); } };
+  });
+  const gap = Math.max(...P.avalanche.series.map((v, i) => Math.abs(v - (P.snowball.series[i] ?? 0))), 0);
+  const close = !d.same_plan && P.avalanche.series.length && gap <= Math.max(P.avalanche.series[0] * 0.02, 50);
+  const firstNames = P.avalanche.debts.slice(0, 3).map((x) => esc(x.name));
+  $("#debt-same").hidden = !(d.same_plan || close);
+  $("#debt-same").innerHTML = d.same_plan && P.avalanche.debts.length < 2
+    ? `With one debt in the plan, Avalanche and Snowball are the same plan, so their lines sit on top of each other. Snowball is the dashed orange line.`
+    : d.same_plan
+    ? `Avalanche and Snowball pay off your debts in the same order${firstNames.length > 1 ? ` (${firstNames.join(", then ")}${P.avalanche.debts.length > 3 ? ", …" : ""})` : ""}, because your smaller balances also carry the higher rates. They're the same plan, so their lines sit on top of each other: Snowball is the dashed orange line over the blue one.`
+    : close ? `Avalanche and Snowball pay off in a different order, but the totals stay within ${usd(gap)} of each other, so the lines nearly overlap. Snowball is the dashed orange line. Avalanche ${P.avalanche.total_interest < P.snowball.total_interest ? `saves ${usd(P.snowball.total_interest - P.avalanche.total_interest)} more in interest` : "costs the same"}.` : "";
   const cell = (dbt, key, val, src, fmt) => `<button class="cell-btn${src && src !== "yours" ? " typical" : ""}" data-debt="${esc(dbt.account_id)}" data-key="${key}" data-val="${val ?? ""}" title="Click to change">${fmt}</button>`;
   $("#debt-table").innerHTML = d.debts.length ? `<thead><tr><th>Debt</th><th>Balance</th><th>Rate</th><th>Minimum</th><th>Limit</th><th>Interest/mo</th><th>In plan</th></tr></thead><tbody>` +
     d.debts.map((x) => `<tr class="${x.include ? "" : "dim"}"><td><strong>${esc(x.name)}</strong><small>${esc(x.kind)}</small></td><td>${usd(x.balance)}</td>
@@ -1833,7 +1864,7 @@ async function loadDebts() {
       <td>${usd(x.monthly_interest)}</td><td><input type="checkbox" class="switch" data-debt-inc="${esc(x.account_id)}"${x.include ? " checked" : ""} aria-label="Include ${esc(x.name)}"></td></tr>`).join("") + `</tbody>`
     : `<tbody><tr><td class="empty">No credit cards or loans. Nice.</td></tr></tbody>`;
   const best = P[d.best];
-  $("#debt-order").innerHTML = best.debts.length ? `<h3 class="sub-h">${label[d.best]} order</h3><ol class="debt-order">` +
+  $("#debt-order").innerHTML = best.debts.length ? `<h3 class="sub-h">${d.same_plan ? "Payoff order (Avalanche and Snowball)" : `${label[d.best]} order`}</h3><ol class="debt-order">` +
     best.debts.map((x) => `<li><strong>${esc(x.name)}</strong> paid off ${x.paid_off ? monthYear(x.paid_off) : "—"} <span class="muted small">${usd(x.interest)} interest</span></li>`).join("") + `</ol>` : "";
   $$("[data-debt]").forEach((b) => b.onclick = async () => {
     const names = { apr: "Interest rate (APR %)", min_payment: "Minimum payment per month", credit_limit: "Credit limit" };
