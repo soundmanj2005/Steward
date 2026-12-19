@@ -24,7 +24,7 @@
   <CPUset/>
   <DateInstalled/>
   <DonateText>Steward is free and always will be. If it helps you, you can support it on Ko-fi.</DonateText>
-  <DonateLink>https://ko-fi.com/KOFI_NAME</DonateLink>
+  <DonateLink>https://ko-fi.com/soundmanj2005</DonateLink>
   <Requires>A password of 12+ characters. Plaid keys only if you want to link real banks.</Requires>
   <Config Name="Web UI port" Target="8000" Default="8090" Mode="tcp" Description="Open Steward at http://your-server:this-port. Don't forward it on your router." Type="Port" Display="always" Required="true" Mask="false">8090</Config>
   <Config Name="Data" Target="/app/data" Default="/mnt/user/appdata/steward/data" Mode="rw" Description="Database, encryption key, receipts and documents. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/steward/data</Config>

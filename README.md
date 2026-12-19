@@ -12,7 +12,7 @@ offering it as a hosted or paid service, or building it into a product you sell.
 licenses are offered at this time.
 
 **Steward is free and always will be.** If it saves you time or money, you can
-[support Steward on Ko-fi](https://ko-fi.com/KOFI_NAME). Donations are optional and don't unlock anything.
+[support Steward on Ko-fi](https://ko-fi.com/soundmanj2005). Donations are optional and don't unlock anything.
 
 **Steward is self-hosted only.** There is no hosted service and no account to sign up for. You run
 it on your own computer or home server, with your own Plaid keys, and your data stays there.
@@ -1086,9 +1086,9 @@ Report security problems privately as described in [SECURITY.md](SECURITY.md), n
 
 Steward is free, with no paid tier, no ads and no tracking, and that won't change. If you'd
 like to say thanks or help cover development time, you can
-[buy me a coffee on Ko-fi](https://ko-fi.com/KOFI_NAME). Every feature works the same whether you donate or not.
+[buy me a coffee on Ko-fi](https://ko-fi.com/soundmanj2005). Every feature works the same whether you donate or not.
 
-<a href="https://ko-fi.com/KOFI_NAME"><img src="https://img.shields.io/badge/Support%20Steward-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support Steward on Ko-fi"></a>
+<a href="https://ko-fi.com/soundmanj2005"><img src="https://img.shields.io/badge/Support%20Steward-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support Steward on Ko-fi"></a>
 
 ## License
 
