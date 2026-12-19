@@ -11,6 +11,9 @@ expenses in it is fine. What's not allowed is making money from Steward itself: 
 offering it as a hosted or paid service, or building it into a product you sell. No commercial
 licenses are offered at this time.
 
+**Steward is free and always will be.** If it saves you time or money, you can
+[support Steward on Ko-fi](https://ko-fi.com/KOFI_NAME). Donations are optional and don't unlock anything.
+
 **Steward is self-hosted only.** There is no hosted service and no account to sign up for. You run
 it on your own computer or home server, with your own Plaid keys, and your data stays there.
 Nothing is sent anywhere except to Plaid when it pulls your transactions (and, only if you turn on
@@ -32,7 +35,7 @@ in `data/`, and the bank tokens inside it are encrypted.
 - [How to use Steward](#how-to-use-steward): [your first hour](#your-first-hour), [your money routine](#your-money-routine)
 - [Getting a license key](#getting-a-license-key)
 - [Feature guide](#linking-real-banks): every tab and setting in detail
-- [How it works](#how-it-works), [your data](#your-data), [disclaimer](#disclaimer), [license](#license)
+- [How it works](#how-it-works), [your data](#your-data), [disclaimer](#disclaimer), [license](#license), [support Steward](#support-steward)
 
 ## What Steward does
 
@@ -1078,6 +1081,14 @@ under Settings > Features. Never include real financial data in issues, screensh
 use **Load demo data** instead.
 
 Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## Support Steward
+
+Steward is free, with no paid tier, no ads and no tracking, and that won't change. If you'd
+like to say thanks or help cover development time, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/KOFI_NAME). Every feature works the same whether you donate or not.
+
+<a href="https://ko-fi.com/KOFI_NAME"><img src="https://img.shields.io/badge/Support%20Steward-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support Steward on Ko-fi"></a>
 
 ## License
 
