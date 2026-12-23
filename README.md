@@ -5,6 +5,8 @@ Plaid, categorizes spending automatically, and covers budgets, bills, goals, inv
 payoff, a side-business P&L with mileage and estimated taxes, a document vault, statement import
 and an optional AI assistant.
 
+https://github.com/user-attachments/assets/c060b103-e4d5-424a-aa62-b367019407e9
+
 **Steward is source-available for personal, noncommercial use** under the
 [PolyForm Noncommercial License 1.0.0](LICENSE). Tracking your own business's income and
 expenses in it is fine. What's not allowed is making money from Steward itself: selling it,
