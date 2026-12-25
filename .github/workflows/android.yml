@@ -1,6 +1,7 @@
 # Builds the Steward Android app (mobile/) into an APK you can install on a phone.
 # Every run keeps the APK as a download on the run's page. On main it is also published as a
-# GitHub release, so the newest app is always at .../releases/latest.
+# GitHub release, so the newest app is always at .../releases/latest. Other branches replace one
+# pre-release called android-preview, for trying a change on a phone before it's merged.
 #
 # Signing: set these repository secrets to sign with your own key (the same key must sign every
 # version, or Android won't install an update over the old app):
@@ -11,9 +12,7 @@ name: Android app
 
 on:
   push:
-    branches: [main]
-    paths: ["mobile/**", ".github/workflows/android.yml"]
-  pull_request:
+    branches: ["**"]
     paths: ["mobile/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
@@ -98,3 +97,14 @@ jobs:
             --title "Steward Android app ${ver} (build ${{ github.run_number }})" \
             --notes "Install on Android: open this page on your phone, tap Steward.apk, then Install. The first time, Android asks you to allow installs from your browser. See mobile/README.md." \
             --target "${{ github.sha }}" --latest
+
+      - name: Publish as the preview pre-release (other branches)
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-preview --cleanup-tag --yes || true
+          gh release create android-preview "$RUNNER_TEMP/Steward.apk" --prerelease --latest=false \
+            --title "Steward Android app preview (${GITHUB_REF_NAME}, build ${{ github.run_number }})" \
+            --notes "A test build from the ${GITHUB_REF_NAME} branch. ${{ steps.key.outputs.signed == 'true' && 'Signed with the release key.' || 'Debug build: to install a later signed version, uninstall this one first.' }} Install: open this page on your Android phone, tap Steward.apk, then Install." \
+            --target "${{ github.sha }}"
