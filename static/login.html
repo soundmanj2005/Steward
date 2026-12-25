@@ -92,6 +92,7 @@
     <button class="back" type="button" id="back">Use a different account</button>
   </form>
 
+  <button class="back" type="button" id="change-server" hidden>Change server</button>
   <p class="hint">Steward is provided as is, with no warranty. It is not financial, tax or legal advice; you use it at your own risk.</p>
 </main>
 <script src="/static/reset.js"></script>
@@ -214,6 +215,11 @@
       },
     });
   };
+  // In the Steward phone app, go back to its own page to type a different server address
+  if (/StewardApp/.test(navigator.userAgent)) {
+    $("#change-server").hidden = false;
+    $("#change-server").onclick = () => { location.href = "http://localhost/?change=1"; };
+  }
   $("#back").onclick = () => { ticket = null; show(""); $("#ok").hidden = true; field("password").value = ""; showStep(1); };
 
   // With only STEWARD_PASSWORD set there is no username: keep the field for password
@@ -221,6 +227,7 @@
   let mode = "users";
   fetch("/api/auth/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
     mode = me.mode;
+    if (me.signed_in) { done(); return; }   // still signed in on this device: go straight in
     if (me.mode === "open") $("#forgot-btn").hidden = true;
     if (me.mode !== "password") return;
     if (me.username_required) return;

@@ -1,0 +1,100 @@
+# Builds the Steward Android app (mobile/) into an APK you can install on a phone.
+# Every run keeps the APK as a download on the run's page. On main it is also published as a
+# GitHub release, so the newest app is always at .../releases/latest.
+#
+# Signing: set these repository secrets to sign with your own key (the same key must sign every
+# version, or Android won't install an update over the old app):
+#   ANDROID_KEYSTORE_BASE64   the .jks file, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD its password (also used for the key)
+# Without them the run builds a debug APK, which works for testing but can't update a signed one.
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Copy the app's pages into the Android project
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Unpack the signing key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/steward.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing key secret: building a debug APK instead"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the APK
+        working-directory: mobile/android
+        env:
+          STEWARD_KEYSTORE: ${{ steps.key.outputs.signed == 'true' && format('{0}/steward.jks', runner.temp) || '' }}
+          STEWARD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          STEWARD_KEY_ALIAS: steward
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+            ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }}
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Steward.apk"
+          else
+            ./gradlew --no-daemon assembleDebug -PversionCode=${{ github.run_number }}
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Steward.apk"
+          fi
+          ls -l "$RUNNER_TEMP/Steward.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Steward-android-${{ github.run_number }}
+          path: ${{ runner.temp }}/Steward.apk
+          if-no-files-found: error
+
+      - name: Publish as a release (main only)
+        if: github.ref == 'refs/heads/main' && steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(node -p "require('./package.json').version")
+          tag="android-v${ver}-${{ github.run_number }}"
+          gh release create "$tag" "$RUNNER_TEMP/Steward.apk" \
+            --title "Steward Android app ${ver} (build ${{ github.run_number }})" \
+            --notes "Install on Android: open this page on your phone, tap Steward.apk, then Install. The first time, Android asks you to allow installs from your browser. See mobile/README.md." \
+            --target "${{ github.sha }}" --latest

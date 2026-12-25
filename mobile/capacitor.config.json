@@ -1,0 +1,15 @@
+{
+  "appId": "com.flextek.steward",
+  "appName": "Steward",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "hostname": "localhost",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "appendUserAgent": "StewardApp/0.1",
+    "backgroundColor": "#f9f9f7"
+  }
+}

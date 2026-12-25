@@ -1,0 +1,19 @@
+{
+  "name": "steward-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Steward phone app: opens your own Steward server",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}
