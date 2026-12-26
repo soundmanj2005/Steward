@@ -31,6 +31,10 @@ Don't open Steward's port on your router. Instead, either:
 - **A reverse proxy with HTTPS** (Nginx Proxy Manager, SWAG, Cloudflare Tunnel): add its
   `https://` address the same way.
 
+Plain `http://` is only accepted for home-network and Tailscale addresses (10.x, 172.16-31.x,
+192.168.x, 100.64-127.x, `.local`, `.ts.net` and one-word names like `unraid`). Any other address
+must start with `https://`, so your password is never sent unencrypted over the internet.
+
 The app tries each saved address in order and opens the first that answers, so you can keep both
 the home address and the away address.
 

@@ -67,7 +67,7 @@
              placeholder="http://192.168.1.50:8090">
       <p class="muted">The same address you type in a browser to open Steward, for example <b>http://192.168.1.50:8090</b> at home,
         or your Tailscale or HTTPS address for when you're away.</p>
-      <p class="warn" id="http-warn" hidden>This address doesn't use HTTPS, so only use it on your home Wi-Fi or over Tailscale.</p>
+      <p class="warn" id="http-warn" hidden>Addresses outside your home network or Tailscale must start with https://, so your password is never sent unencrypted over the internet.</p>
       <button class="btn btn-primary" id="save" type="submit">Connect</button>
     </form>
 
@@ -98,11 +98,16 @@
     try { u = new URL(s); } catch { throw new Error("That doesn't look like an address. It should look like http://192.168.1.50:8090"); }
     if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("The address has to start with http:// or https://");
     if (!u.hostname) throw new Error("That address is missing the server's name or number.");
+    if (u.protocol === "http:" && !privateHost(u.origin))
+      throw new Error("This address isn't on your home network or Tailscale, so it has to start with https://. Plain http:// would send your password unencrypted over the internet. Use your home address (like http://192.168.1.50:8090), your Tailscale address, or an https:// address from a reverse proxy.");
     return u.origin;
   }
-  // Private home networks and Tailscale are fine without HTTPS; anything else should use it
+  // Plain http is only allowed on home networks and Tailscale: 10.x, 172.16-31.x, 192.168.x,
+  // 100.64.0.0/10 (Tailscale), .local/.lan/.home names, Tailscale's .ts.net names and one-word
+  // names like "unraid". Anything else must use https.
   function privateHost(origin) {
     const h = new URL(origin).hostname;
+    if (h.startsWith("[")) return /^\[(f[cd]|fe[89ab])/i.test(h);   // IPv6: only private (fc00::/7) and link-local
     if (/\.local$|\.ts\.net$|\.lan$|\.home$|^localhost$/i.test(h) || !h.includes(".")) return true;
     const m = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
     if (!m) return false;
@@ -169,7 +174,8 @@
 
   $("#url").addEventListener("input", () => {
     let o = null;
-    try { o = normalize($("#url").value); } catch {}
+    const raw = $("#url").value.trim();
+    try { o = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : "http://" + raw).origin; } catch {}
     $("#http-warn").hidden = !(o && o.startsWith("http:") && !privateHost(o));
   });
   $("#add").onsubmit = async (e) => {
@@ -187,6 +193,8 @@
   $("#retry").onclick = () => tryAll(load());
   $("#opening-change").onclick = () => { location.replace("/?change=1"); };
 
+  // Drop any saved plain-http address that isn't on a home network (saved by an older version)
+  store(load().filter((o) => !o.startsWith("http:") || privateHost(o)));
   const list = load();
   if (list.length && !new URLSearchParams(location.search).has("change")) tryAll(list);
   else setup("");
