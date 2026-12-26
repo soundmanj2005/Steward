@@ -2,8 +2,8 @@
    Only the app's own files are cached. Your financial data (/api/...) is never stored
    by the service worker: it always comes fresh from your server, or not at all. */
 "use strict";
-const VERSION = "steward-v27";
-const SHELL = ["/static/app.js", "/static/events.js", "/static/funds.js", "/static/ledger.js", "/static/w2.js", "/static/peers.js", "/static/reset.js", "/static/recovery.js", "/static/styles.css", "/static/vendor/chart.umd.js",
+const VERSION = "steward-v28";
+const SHELL = ["/static/app.js", "/static/events.js", "/static/funds.js", "/static/ledger.js", "/static/w2.js", "/static/peers.js", "/static/reset.js", "/static/login.js", "/static/recovery.js", "/static/styles.css", "/static/vendor/chart.umd.js",
                "/static/icons/icon-192.png", "/static/icons/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
