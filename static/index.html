@@ -612,7 +612,7 @@
       <div class="grid-2 fc-detail">
         <div>
           <h3 class="sub-h">What's coming</h3>
-          <div id="fc-events" class="fc-events"></div>
+          <div id="fc-events" class="fc-events" tabindex="0" aria-label="Upcoming money events"></div>
         </div>
         <div>
           <h3 class="sub-h">How it's worked out</h3>
@@ -653,7 +653,7 @@
       <div class="grid-2 fc-detail">
         <div><h3 class="sub-h">Expenses by Schedule C line</h3><div id="biz-lines"></div></div>
         <div><h3 class="sub-h">Who paid you</h3><div id="biz-payers"></div>
-          <h3 class="sub-h">Latest</h3><div id="biz-recent" class="fc-events"></div></div>
+          <h3 class="sub-h">Latest</h3><div id="biz-recent" class="fc-events" tabindex="0" aria-label="Latest business activity"></div></div>
       </div>
       <label class="switch-row biz-sep"><span><strong>Keep business out of personal budgets</strong><small>Business spending won't count toward your budgets or the spending-by-category chart. Income vs spending on the dashboard still shows everything.</small></span>
         <input type="checkbox" class="switch" id="biz-separate"></label>
@@ -845,10 +845,12 @@
           <button class="btn btn-icon" id="ls-next" aria-label="Next month">›</button>
         </div>
       </div>
-      <div class="filters" role="tablist" aria-label="Statement">
+      <div class="filters">
+        <span role="tablist" aria-label="Statement" style="display:contents">
         <button class="chip is-active" role="tab" data-lsview="income">Income statement</button>
         <button class="chip" role="tab" data-lsview="balance">Balance sheet</button>
         <button class="chip" role="tab" data-lsview="close" id="ls-close-chip">Month-end close</button>
+        </span>
         <select id="ls-scope" class="select" aria-label="Personal or business" data-feature="business">
           <option value="all">Personal and business</option><option value="personal">Personal only</option><option value="business">Business only</option>
         </select>
@@ -991,7 +993,7 @@
     <div class="card ask-card">
       <div class="card-head">
         <div><h2>Ask Steward</h2>
-          <p class="card-sub">Ask about your money in plain English. Claude looks up the numbers in your data and answers. Each question sends the figures it looks up to Anthropic's API; bank logins, passwords and sign-ins never leave the server.</p></div>
+          <p class="card-sub">Ask about your money in plain English. Claude looks up the numbers in your data and answers. Each question sends the figures it looks up to Anthropic's API; bank logins, passwords and sign-ins never leave the server. Answers can be wrong and aren't financial, tax or investment advice.</p></div>
         <button class="btn" id="ask-clear" type="button">New conversation</button>
       </div>
       <div id="ask-log" class="ask-log" aria-live="polite"></div>
@@ -1273,7 +1275,7 @@
         <button class="btn" id="disclaimer-again" type="button" hidden>Show it again when I open Steward</button></div>
     <p>Steward is free, source-available software for noncommercial use, provided <strong>as is, with no warranty</strong>. It is not financial, investment, tax or legal advice, and its figures (balances, budgets, forecasts, tax estimates, debt plans) can be wrong or out of date.</p>
     <p>You are responsible for checking anything important with your bank, a tax professional or a financial advisor, and for securing the computer or server Steward runs on. The authors are not liable for any loss of money or data, missed payments, tax penalties, or problems with Plaid, your bank or any other service.</p>
-    <p class="card-sub">Full text: <a href="https://github.com/soundmanj2005/steward/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">DISCLAIMER.md</a> · License: PolyForm Noncommercial 1.0.0. Tracking your own business is fine; selling Steward or offering it as a service is not.</p>
+    <p class="card-sub">Full text: <a href="https://github.com/soundmanj2005/steward/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">DISCLAIMER.md</a> · <a href="https://github.com/soundmanj2005/steward/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a> · License: PolyForm Noncommercial 1.0.0. Tracking your own business is fine; selling Steward or offering it as a service is not.</p>
     </div>
 
     <div class="card" id="support-card">

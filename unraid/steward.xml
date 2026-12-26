@@ -11,7 +11,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/soundmanj2005/steward</Support>
   <Project>https://github.com/soundmanj2005/steward</Project>
-  <Overview>Steward by FlexTek: a self-hosted personal finance dashboard. Links banks through Plaid, budgets, bills, goals, investments, business P&amp;L with mileage and estimated taxes, a document vault, statement import, a monthly email digest and an optional Claude assistant. Everything stays on this server.</Overview>
+  <Overview>Steward by FlexTek: a self-hosted personal finance dashboard. Links banks through Plaid, budgets, bills, goals, investments, business P&amp;L with mileage and estimated taxes, a document vault, statement import, a monthly email digest and an optional Claude assistant. Your financial data stays on this server; FlexTek never receives it. Outside services are used only if you set them up (see PRIVACY.md).</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8000]/</WebUI>
   <TemplateURL/>

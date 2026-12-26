@@ -124,7 +124,7 @@ class LicenseClient:
         key = license_key.strip().upper()
         resp = self._post("/v1/activate", {"license_key": key, "product": self.product,
                                            "machine_id": self.machine_id(),
-                                           "machine_name": platform.node()[:100]})
+                                           "machine_name": f"{self.product} ({platform.system() or 'unknown OS'})"})
         return self._accept(key, resp)
 
     def deactivate(self) -> None:

@@ -46,7 +46,9 @@ other third-party service.
   else's financial information in it, you are responsible for having their permission and
   protecting it.
 
-Steward is licensed for noncommercial use only. Commercial use needs a separate license from
-FlexTek LLC.
+Steward is licensed for noncommercial use only. Tracking your own household's or your own
+business's finances is allowed; making money from Steward itself is not. FlexTek LLC does not
+offer commercial licenses at this time.
 
-There is no hosted version of Steward. The authors never see, store or process your data.
+There is no hosted version of Steward. The authors never see, store or process your data. See
+[PRIVACY.md](PRIVACY.md) for what Steward sends to outside services you turn on.

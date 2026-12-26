@@ -18,9 +18,12 @@ licenses are offered at this time.
 
 **Steward is self-hosted only.** There is no hosted service and no account to sign up for. You run
 it on your own computer or home server, with your own Plaid keys, and your data stays there.
-Nothing is sent anywhere except to Plaid when it pulls your transactions (and, only if you turn on
-Ask Steward, the figures a question needs to Anthropic's API). The database is a single SQLite file
-in `data/`, and the bank tokens inside it are encrypted.
+FlexTek never receives your financial data. Steward only talks to outside services you set up or
+turn on: Plaid for your banks, and optionally Anthropic (Ask Steward), Yahoo Finance (prices),
+RentCast (home values), ntfy or email (alerts) and the FlexTek licensing server (license key). See
+[What leaves your server](#what-leaves-your-server) for exactly what each one gets, and
+[PRIVACY.md](PRIVACY.md). The database is a single SQLite file in `data/`, and the bank tokens
+inside it are encrypted.
 
 > **Use at your own risk.** Steward is provided as is, with no warranty. It is not financial,
 > investment, tax or legal advice, and its figures can be wrong. The authors are not liable for
@@ -1056,6 +1059,22 @@ always records today's snapshot.
 - Unlinking a bank deletes its accounts, transactions and history here, and tells
   Plaid to drop the connection.
 
+### What leaves your server
+
+Steward has no telemetry or analytics. It only connects to these services, and only the ones you
+set up or turn on:
+
+| Service | When | What it gets |
+|---|---|---|
+| Plaid | You link a bank with your own Plaid keys | Your bank connection; Plaid sends back accounts and transactions |
+| Anthropic | You add an API key for Ask Steward | Your question and the figures needed to answer it |
+| Yahoo Finance | You refresh prices of investments you added by hand | Ticker symbols only |
+| RentCast | You add a RentCast key and refresh a home's value | That home's address |
+| ntfy / your email server | You turn on alerts or the monthly digest | The alert or digest text |
+| FlexTek licensing server | You activate a license key | The key, a random ID for this install and a label like "steward (Linux)", then a check-in about once a day |
+
+Installs without a license key never contact the licensing server. See [PRIVACY.md](PRIVACY.md).
+
 ## Disclaimer
 
 Steward is free software provided **as is, without warranty of any kind**. It is not financial,
@@ -1089,6 +1108,7 @@ Report security problems privately as described in [SECURITY.md](SECURITY.md), n
 Steward is free, with no paid tier, no ads and no tracking, and that won't change. If you'd
 like to say thanks or help cover development time, you can
 [buy me a coffee on Ko-fi](https://ko-fi.com/soundmanj2005). Every feature works the same whether you donate or not.
+Donations are voluntary gifts, not purchases, and aren't tax-deductible.
 
 <a href="https://ko-fi.com/soundmanj2005"><img src="https://img.shields.io/badge/Support%20Steward-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support Steward on Ko-fi"></a>
 
@@ -1106,7 +1126,13 @@ service, running it for other people's finances as a business, or bundling it in
 sell. FlexTek LLC does not offer commercial licenses at this time. The [LICENSE](LICENSE) notice
 spells this out on top of the PolyForm terms.
 
-Copyright (c) 2026 FlexTek LLC.
+Copyright (c) 2026 FlexTek LLC. Third-party code and its licenses are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Contact
+
+FlexTek LLC · [[CONTACT EMAIL]] · Privacy: [PRIVACY.md](PRIVACY.md) · Licensing site terms:
+https://licensing.soundmanj.xyz/terms
 
 Everyone can get a free license key for noncommercial use (see
 [Getting a license key](#getting-a-license-key)). Keys go
