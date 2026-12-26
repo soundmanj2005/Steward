@@ -2086,7 +2086,28 @@ async function loadMe() {
     $("#me-sub").textContent = `Signed in as ${u.username} (${u.role_label}).`;
   }
   if (owner) loadPeople();
+  loadDevices();
 }
+// Profile > Signed-in devices: every phone, browser and the Steward app has its own sign-in
+async function loadDevices() {
+  $("#dev-card").hidden = ME.mode === "open";
+  if (ME.mode === "open") return;
+  let list;
+  try { list = await api("/api/me/devices"); } catch { return; }
+  const when = (t) => t ? dayLabel(t.slice(0, 10)) : "never";
+  $("#dev-list").innerHTML = list.map((d) => `<div class="acct">
+      <div>${esc(d.name)} <small>last used ${when(d.last_seen)} · signed in ${when(d.created)}</small></div><div></div>
+      <div>${d.current ? '<span class="pill">this device</span>' : `<button class="btn dev-end" data-dev="${esc(d.id)}" data-name="${esc(d.name)}">Sign out</button>`}</div></div>`).join("")
+    || '<p class="card-sub">No other devices.</p>';
+  $$(".dev-end").forEach((b) => b.onclick = async () => {
+    if (!await ask({ title: `Sign out ${b.dataset.name}?`, body: "It will need the password (and code, if two-step sign-in is on) to get back in.", ok: "Sign out" })) return;
+    try { await api(`/api/me/devices/${b.dataset.dev}`, { method: "DELETE" }); banner("Signed out that device.", 4000); }
+    catch (err) { banner(esc(err.message), 5000); }
+    loadDevices();
+  });
+}
+// Running inside the Steward phone app (it adds "StewardApp" to its user agent)
+const IN_APP = /StewardApp/.test(navigator.userAgent);
 async function loadPeople() {
   const first = ME.mode !== "users";
   $("#people-sub").textContent = first
@@ -2135,7 +2156,7 @@ let installPrompt = null;
 function setupPwa() {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  $("#install-sub").textContent = standalone ? "You're using the installed app." :
+  $("#install-sub").textContent = standalone || IN_APP ? "You're using the installed app." :
     !window.isSecureContext ? "To install Steward as an app on your phone, it has to be opened over HTTPS (or on this computer at 127.0.0.1). On a home server, Tailscale or a reverse proxy with a certificate does it; see the README. The page works in a phone browser either way."
     : ios ? "On iPhone: tap the Share button in Safari, then Add to Home Screen." : "Install Steward from your browser's menu (Install app or Add to Home screen) to get it on your home screen like any other app.";
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -2778,6 +2799,7 @@ function renderProfile(u) {
   $("#pm-sub").textContent = u ? `${u.username} · ${u.role_label}` : ME.mode === "password" ? "Signed in with the shared password" : "Your money, on your server";
   $("#pm-signin").hidden = ME.mode === "open";
   $("#pm-logout").hidden = ME.mode === "open";
+  $("#pm-server").hidden = !IN_APP;
 }
 function wireProfileMenu() {
   const btn = $("#profile-btn"), menu = $("#profile-menu");
@@ -2795,6 +2817,8 @@ function wireProfileMenu() {
   $("#pm-profile").onclick = () => { close(); showView("profile"); window.scrollTo(0, 0); };
   $("#pm-settings").onclick = () => { close(); showView("settings"); window.scrollTo(0, 0); };
   $("#pm-signin").onclick = () => { close(); showView("profile"); ($("#me-card").hidden ? $("#pw-card") : $("#me-card")).scrollIntoView({ block: "start" }); };
+  // The app's own start page (where you type the server address) lives at http://localhost inside the app
+  $("#pm-server").onclick = () => { close(); location.href = "http://localhost/?change=1"; };
   $("#pm-logout").onclick = async () => { close(); await api("/api/auth/logout", { method: "POST", body: "{}" }); location.href = "/login"; };
 }
 

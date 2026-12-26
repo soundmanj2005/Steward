@@ -122,7 +122,8 @@ def auth_mode() -> str:
 async def auth(request: Request, call_next):
     path = request.url.path
     if path == "/healthz":
-        return Response("ok")
+        # The phone app checks this before opening Steward, from its own page, so let any page read it
+        return Response("ok", headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"})
     if path.startswith("/api/v1/"):
         # The read-only API for other apps: its own bearer token, never the UI password
         if request.method == "OPTIONS":
@@ -1585,6 +1586,9 @@ def assistant_ask(body: dict = Body(...)):
 @app.get("/api/auth/me")
 def auth_me(request: Request):
     me = users.me(_user(request), auth_mode())
+    # Lets the sign-in page skip itself when this device is still signed in (the phone app opens
+    # Steward from its own page, and a strict cookie isn't sent on that first visit)
+    me["signed_in"] = me["mode"] == "open" or bool(me["user"]) or bool(getattr(request.state, "shared", False))
     if me["mode"] == "password":
         me["username_required"] = bool(config.USERNAME)  # the sign-in page shows the username box only when it's checked
     return me
@@ -1598,7 +1602,8 @@ def auth_login(request: Request, body: dict = Body(...)):
         return {"ok": True}
     try:
         if mode == "password":
-            r = users.login_shared(str(body.get("username") or ""), str(body.get("password") or ""), ip)
+            r = users.login_shared(str(body.get("username") or ""), str(body.get("password") or ""), ip,
+                                   request.headers.get("user-agent", ""))
             if "token" in r:
                 return _cookie(JSONResponse({"ok": True}), request, r["token"])
         else:
@@ -1622,7 +1627,7 @@ def auth_totp(request: Request, body: dict = Body(...)):
     if key == "install":
         if auth_mode() != "password":
             raise HTTPException(401, "That took too long. Sign in again.")
-        return _cookie(JSONResponse({"ok": True}), request, users.new_shared_session())
+        return _cookie(JSONResponse({"ok": True}), request, users.new_shared_session(request.headers.get("user-agent", "")))
     u = users.get(int(key.split(":", 1)[1]))
     if not u or u["disabled"]:
         raise HTTPException(401, "That sign-in is turned off. Ask the owner.")
@@ -1637,6 +1642,21 @@ def auth_code_email(request: Request, body: dict = Body(...)):
         mfa.email_for_ticket(str(body.get("ticket") or ""), request.client.host if request.client else "?")
     except users.SignInError as e:
         raise HTTPException(429 if str(e).startswith(("Too many", "A few")) else 400, str(e))
+    return {"ok": True}
+
+
+@app.get("/api/me/devices")
+def me_devices(request: Request):
+    """Signed-in devices (phones, the Steward app, browsers): each has its own sign-in you can end."""
+    if auth_mode() == "open":
+        return []
+    return users.devices(_user(request), request.cookies.get(users.COOKIE))
+
+
+@app.delete("/api/me/devices/{device_id}")
+def me_device_end(device_id: str, request: Request):
+    if auth_mode() == "open" or not users.end_device(_user(request), device_id):
+        raise HTTPException(404, "That device is already signed out")
     return {"ok": True}
 
 
@@ -1664,7 +1684,7 @@ def me_password(request: Request, body: dict = Body(...)):
             users.set_shared_password(str(body.get("new") or ""))
         except ValueError as e:
             raise HTTPException(400, str(e))
-        return _cookie(JSONResponse({"ok": True}), request, users.new_shared_session())
+        return _cookie(JSONResponse({"ok": True}), request, users.new_shared_session(request.headers.get("user-agent", "")))
     try:
         users.change_password(_me_or_401(request), body.get("current"), body.get("new"), request.cookies.get(users.COOKIE))
     except ValueError as e:
@@ -1769,7 +1789,7 @@ def _mfa_on(request: Request, key: str, codes: list[str] | None) -> JSONResponse
     if key == "install":
         with db.connect() as c:
             c.execute("DELETE FROM shared_sessions")
-        token = users.new_shared_session()
+        token = users.new_shared_session(request.headers.get("user-agent", ""))
     else:
         keep = hashlib.sha256(token.encode()).hexdigest() if token else ""
         with db.connect() as c:

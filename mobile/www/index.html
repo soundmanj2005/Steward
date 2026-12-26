@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src http: https:">
+<title>Steward</title>
+<meta name="theme-color" content="#256abf">
+<style>
+  :root { --bg: #f9f9f7; --card: #fff; --text: #1d1d1b; --muted: #6b6a66; --border: #e3e2dd; --accent: #256abf; --bad: #c0392b; --good: #1e8a4c; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151513; --card: #1f1f1d; --text: #f0efe9; --muted: #a3a29c; --border: #34332f; --accent: #5b9be6; --bad: #ef6f62; --good: #4cc27f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+         background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(420px, 100%); background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 36px; height: 36px; border-radius: 8px; }
+  h1 .by { font-size: 0.85rem; font-weight: 400; color: var(--muted); align-self: flex-end; padding-bottom: 4px; }
+  p { margin: 8px 0 0; }
+  .muted { color: var(--muted); font-size: 0.88rem; }
+  label { display: block; font-weight: 600; font-size: 0.9rem; margin-top: 18px; }
+  input { width: 100%; font: inherit; padding: 11px 12px; margin-top: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn { display: block; width: 100%; margin-top: 14px; padding: 11px; font: inherit; font-weight: 600; border-radius: 8px; border: 1px solid var(--border);
+         background: var(--card); color: var(--text); cursor: pointer; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn[disabled] { opacity: 0.7; }
+  .err { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); border-radius: 8px; padding: 9px 12px; font-size: 0.9rem; margin-top: 14px; }
+  .warn { color: var(--muted); border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; font-size: 0.85rem; margin-top: 12px; }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); word-break: break-all; }
+  li span { flex: 1; font-size: 0.95rem; }
+  li button { font: inherit; font-size: 0.85rem; border: 0; background: none; color: var(--muted); padding: 6px; text-decoration: underline; cursor: pointer; }
+  details { margin-top: 16px; font-size: 0.88rem; }
+  summary { cursor: pointer; color: var(--muted); }
+  details p { color: var(--muted); }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 18px auto 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="icon.png" alt="">Steward <span class="by">by FlexTek</span></h1>
+
+  <!-- Shown while the app tries your saved addresses -->
+  <section id="opening" hidden>
+    <p id="opening-text" class="muted">Connecting to your Steward…</p>
+    <div class="spinner" aria-hidden="true"></div>
+    <button class="btn" id="opening-change" type="button">Change server</button>
+  </section>
+
+  <!-- Shown on first launch, when no saved address answers, or from "Change server" in the app's menu -->
+  <section id="setup" hidden>
+    <p class="muted" id="setup-lead">This app opens Steward on your own server. Your money stays there; nothing is stored by FlexTek.</p>
+    <p class="err" id="err" role="alert" hidden></p>
+
+    <div id="saved-wrap" hidden>
+      <label>Saved addresses <span class="muted">(tried in this order)</span></label>
+      <ul id="saved"></ul>
+      <button class="btn btn-primary" id="retry" type="button">Connect</button>
+    </div>
+
+    <form id="add" novalidate>
+      <label for="url" id="url-label">Your Steward server address</label>
+      <input id="url" type="url" inputmode="url" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false"
+             placeholder="http://192.168.1.50:8090">
+      <p class="muted">The same address you type in a browser to open Steward, for example <b>http://192.168.1.50:8090</b> at home,
+        or your Tailscale or HTTPS address for when you're away.</p>
+      <p class="warn" id="http-warn" hidden>Addresses outside your home network or Tailscale must start with https://, so your password is never sent unencrypted over the internet.</p>
+      <button class="btn btn-primary" id="save" type="submit">Connect</button>
+    </form>
+
+    <details>
+      <summary>Using Steward away from home</summary>
+      <p>Add a second address that works anywhere, such as your Tailscale address (for example http://unraid.tail1234.ts.net:8090)
+        or an HTTPS address from a reverse proxy. The app tries each saved address in order and opens the first one that answers,
+        so it uses your home address on Wi-Fi and the other one everywhere else.</p>
+      <p>Don't open port 8090 on your router to the internet.</p>
+    </details>
+  </section>
+</main>
+<script>
+"use strict";
+(() => {
+  const KEY = "steward-servers";
+  const $ = (s) => document.querySelector(s);
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+  const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 5))); } catch {} };
+  const show = (m) => { $("#err").textContent = m || ""; $("#err").hidden = !m; };
+
+  // "192.168.1.50:8090" -> "http://192.168.1.50:8090"; keeps only scheme, host and port
+  function normalize(raw) {
+    let s = (raw || "").trim();
+    if (!s) throw new Error("Type your Steward server's address.");
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "http://" + s;
+    let u;
+    try { u = new URL(s); } catch { throw new Error("That doesn't look like an address. It should look like http://192.168.1.50:8090"); }
+    if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("The address has to start with http:// or https://");
+    if (!u.hostname) throw new Error("That address is missing the server's name or number.");
+    if (u.protocol === "http:" && !privateHost(u.origin))
+      throw new Error("This address isn't on your home network or Tailscale, so it has to start with https://. Plain http:// would send your password unencrypted over the internet. Use your home address (like http://192.168.1.50:8090), your Tailscale address, or an https:// address from a reverse proxy.");
+    return u.origin;
+  }
+  // Plain http is only allowed on home networks and Tailscale: 10.x, 172.16-31.x, 192.168.x,
+  // 100.64.0.0/10 (Tailscale), .local/.lan/.home names, Tailscale's .ts.net names and one-word
+  // names like "unraid". Anything else must use https.
+  function privateHost(origin) {
+    const h = new URL(origin).hostname;
+    if (h.startsWith("[")) return /^\[(f[cd]|fe[89ab])/i.test(h);   // IPv6: only private (fc00::/7) and link-local
+    if (/\.local$|\.ts\.net$|\.lan$|\.home$|^localhost$/i.test(h) || !h.includes(".")) return true;
+    const m = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+    if (!m) return false;
+    const a = +m[1], b = +m[2];
+    return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127);
+  }
+
+  // Does Steward answer at this address? Newer servers say "ok" at /healthz; older ones
+  // don't allow reading it from here, so a reply of any kind counts.
+  async function reachable(origin, ms = 6000) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    try {
+      try {
+        const r = await fetch(origin + "/healthz", { cache: "no-store", signal: ctl.signal });
+        return r.ok && (await r.text()).trim() === "ok";
+      } catch (e) {
+        if (ctl.signal.aborted) return false;
+        await fetch(origin + "/healthz", { mode: "no-cors", cache: "no-store", signal: ctl.signal });
+        return true;
+      }
+    } catch { return false; }
+    finally { clearTimeout(t); }
+  }
+
+  function open(origin) { location.replace(origin + "/"); }
+
+  async function tryAll(list) {
+    $("#setup").hidden = true; $("#opening").hidden = false;
+    for (const origin of list) {
+      $("#opening-text").textContent = `Connecting to ${origin}…`;
+      if (await reachable(origin)) {
+        // Remember the one that worked first, so it's tried first next time
+        store([origin, ...load().filter((x) => x !== origin)]);
+        return open(origin);
+      }
+    }
+    setup(list.length === 1 ? `Can't reach Steward at ${list[0]}. Check that your phone is on the same Wi-Fi (or Tailscale is on) and that Steward is running.`
+                            : "Can't reach Steward at any saved address. Check that your phone is on your home Wi-Fi (or Tailscale is on) and that Steward is running.");
+  }
+
+  function renderSaved() {
+    const list = load();
+    $("#saved-wrap").hidden = !list.length;
+    $("#url-label").textContent = list.length ? "Add another address" : "Your Steward server address";
+    $("#save").textContent = list.length ? "Add and connect" : "Connect";
+    $("#save").classList.toggle("btn-primary", !list.length);
+    const ul = $("#saved");
+    ul.textContent = "";
+    list.forEach((origin) => {
+      const li = document.createElement("li");
+      const span = document.createElement("span"); span.textContent = origin;
+      const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Remove";
+      rm.setAttribute("aria-label", `Remove ${origin}`);
+      rm.onclick = () => { store(load().filter((x) => x !== origin)); renderSaved(); };
+      li.append(span, rm); ul.append(li);
+    });
+  }
+
+  function setup(error) {
+    $("#opening").hidden = true; $("#setup").hidden = false;
+    show(error); renderSaved();
+  }
+
+  $("#url").addEventListener("input", () => {
+    let o = null;
+    const raw = $("#url").value.trim();
+    try { o = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : "http://" + raw).origin; } catch {}
+    $("#http-warn").hidden = !(o && o.startsWith("http:") && !privateHost(o));
+  });
+  $("#add").onsubmit = async (e) => {
+    e.preventDefault(); show("");
+    let origin;
+    try { origin = normalize($("#url").value); } catch (err) { show(err.message); $("#url").focus(); return; }
+    const btn = $("#save"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Checking…";
+    const ok = await reachable(origin, 8000);
+    btn.disabled = false; btn.textContent = label;
+    if (!ok) { show(`Can't reach Steward at ${origin}. Check the address and port, and that your phone is on the same Wi-Fi (or Tailscale is on).`); return; }
+    store([origin, ...load().filter((x) => x !== origin)]);
+    open(origin);
+  };
+  $("#retry").onclick = () => tryAll(load());
+  $("#opening-change").onclick = () => { location.replace("/?change=1"); };
+
+  // Drop any saved plain-http address that isn't on a home network (saved by an older version)
+  store(load().filter((o) => !o.startsWith("http:") || privateHost(o)));
+  const list = load();
+  if (list.length && !new URLSearchParams(location.search).has("change")) tryAll(list);
+  else setup("");
+})();
+</script>
+</body>
+</html>
