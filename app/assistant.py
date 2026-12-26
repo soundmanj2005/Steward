@@ -11,8 +11,8 @@ console.anthropic.com; you pay Anthropic per question (usually a few cents).
 
 Privacy: a question sends the parts of your data Claude looks up (totals, transactions it
 searches for) to Anthropic's API. Bank logins, Plaid tokens, passwords and sign-in data
-are never readable by it: the SQL tool opens the database read-only and refuses those
-tables and columns.
+are never readable by it: the SQL tool opens the database read-only and reads only the
+money tables in ALLOWED_TABLES.
 """
 import datetime as dt
 import json
@@ -25,7 +25,15 @@ MODELS = {"claude-opus-5-5": "Claude Opus 5.5 (best answers)", "claude-sonnet-5-
 MAX_ROUNDS = 10
 MAX_RESULT = 30000           # characters of tool output handed back per call
 HISTORY = 12                 # earlier messages sent with a question
-HIDDEN_TABLES = {"users", "sessions", "settings", "login_attempts"}
+# The only tables the SQL tool may read. Anything else, including sign-in data (users, sessions,
+# shared_sessions, auth_store, security_questions) and any table added later, is refused.
+ALLOWED_TABLES = {
+    "accounts", "items", "transactions", "transaction_splits", "tx_lines", "rules", "budgets", "securities", "holdings",
+    "snapshots", "bills", "bill_payments", "receipts", "goals", "goal_deposits", "subscription_marks", "alerts",
+    "negative_balances", "businesses", "forecast_items", "tax_payments", "debt_terms", "credit_scores", "credit_items",
+    "trips", "per_diem", "documents", "import_batches", "skipped_accounts", "custom_categories", "category_aliases",
+    "events", "event_people", "event_gifts", "event_rules", "event_tx", "event_cash", "funds", "fund_entries", "w2s",
+    "reconciliations", "closed_months", "transfer_pairs"}
 HIDDEN_COLUMNS = {("items", "access_token_enc"), ("items", "cursor"), ("import_batches", "rows"), ("w2s", "ein")}
 
 
@@ -80,7 +88,7 @@ def _authorizer(action, arg1, arg2, dbname, source):
     if action == sqlite3.SQLITE_SELECT or action == sqlite3.SQLITE_FUNCTION:
         return sqlite3.SQLITE_OK
     if action == sqlite3.SQLITE_READ:
-        if arg1 in HIDDEN_TABLES or (arg1, arg2) in HIDDEN_COLUMNS:
+        if arg1 not in ALLOWED_TABLES or (arg1, arg2) in HIDDEN_COLUMNS:
             return sqlite3.SQLITE_DENY
         return sqlite3.SQLITE_OK
     return sqlite3.SQLITE_DENY

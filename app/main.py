@@ -101,6 +101,13 @@ PUBLIC_EXACT = {"/login", "/manifest.webmanifest", "/sw.js", "/api/auth/login", 
 PUBLIC_PREFIX = ("/static/",)
 
 
+# What Steward's own pages may load. Scripts only from Steward itself (and Plaid's bank sign-in), so
+# a name or note that somehow slips through as HTML can't run as code.
+CSP = ("default-src 'self'; script-src 'self' https://cdn.plaid.com; frame-src https://cdn.plaid.com; "
+       "connect-src 'self' https://*.plaid.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
 def _is_public(path: str) -> bool:
     return path in PUBLIC_EXACT or path.startswith(PUBLIC_PREFIX)
 
@@ -182,6 +189,8 @@ async def auth(request: Request, call_next):
     resp = await call_next(request)
     if not path.startswith(("/static/vendor/", "/static/icons/")):
         resp.headers["Cache-Control"] = "no-store"
+    if resp.headers.get("content-type", "").startswith("text/html") and "content-security-policy" not in resp.headers:
+        resp.headers["Content-Security-Policy"] = CSP
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "same-origin"
