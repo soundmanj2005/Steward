@@ -178,6 +178,11 @@ Your data is kept in the `data/` folder next to `docker-compose.yml`. Back it up
 - **Pin a version:** each tag like `v1.0.0` is also published as `:1.0.0`. Put that in place of
   `:latest` in `docker-compose.yml` to stay on it.
 - **Logs:** `docker compose logs -f steward`.
+- **User:** Steward runs as a regular user, not root: user and group `568` unless you set `PUID`
+  and `PGID`. When the container starts it hands the `data/` folder to that user, including files
+  an older version created as root, so updating needs nothing from you. If you start it with
+  `user:` (or `docker run --user`) instead, give the folder to that user first with
+  `chown -R UID:GID data`. `PUID=0` keeps the old run-as-root behaviour.
 
 Don't forward the port on your router. To reach Steward away from home use a VPN such as
 Tailscale or WireGuard.
