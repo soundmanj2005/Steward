@@ -223,7 +223,9 @@ begin
     "owner only" file setting does nothing on Windows, so lock the whole folder to SYSTEM (S-1-5-18,
     which the service runs as) and Administrators (S-1-5-32-544). }
   RunHidden(ExpandConstant('{sys}\icacls.exe'),
-    '"' + HomeDir() + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /T /C /Q');
+    '"' + HomeDir() + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /Q');
+  { Then make everything inside inherit exactly that (the (OI)(CI) flags above only apply to folders) }
+  RunHidden(ExpandConstant('{sys}\icacls.exe'), '"' + HomeDir() + '\*" /reset /T /C /Q');
 
   RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="Steward"');
   if WizardIsTaskSelected('lan') then
