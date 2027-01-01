@@ -1,0 +1,20 @@
+<!-- WinSW service definition. steward-service.exe (WinSW) reads this file from its own folder. -->
+<service>
+  <id>Steward</id>
+  <name>Steward</name>
+  <description>Steward by FlexTek: personal finance, at http://127.0.0.1:8090</description>
+  <executable>%BASE%\python\python.exe</executable>
+  <arguments>-u -X utf8 "%BASE%\steward_service.py"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <logpath>%ProgramData%\Steward\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

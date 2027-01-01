@@ -1,0 +1,119 @@
+# Builds the Steward Windows installer (Steward-Setup-<version>.exe), then installs it on the
+# Windows runner, checks Steward answers, updates it with network access turned on, and uninstalls.
+# Every run keeps the installer as a download on the run's page. A version tag (v1.2.0) also adds
+# it to that GitHub release, next to the Docker image of the same version.
+#
+# The installer isn't code-signed yet, so Windows SmartScreen warns before it runs
+# ("More info > Run anyway"). See windows/README.md for signing.
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["mobile/**", ".github/workflows/android.yml", "docs/**", "unraid/**"]
+  pull_request:
+    paths-ignore: ["mobile/**", ".github/workflows/android.yml", "docs/**", "unraid/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Version
+        id: version
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart("v") }
+          else { $v = "0.0.${{ github.run_number }}" }
+          "value=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build the installer
+        run: ./windows/build.ps1 -Version "${{ steps.version.outputs.value }}"
+
+      - name: Install, check, update, uninstall
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = "dist\Steward-Setup-${{ steps.version.outputs.value }}.exe"
+          function Wait-Steward {
+            for ($i = 0; $i -lt 90; $i++) {
+              try { $r = Invoke-WebRequest http://127.0.0.1:8090/healthz -UseBasicParsing -TimeoutSec 2; if ($r.StatusCode -eq 200) { return } } catch { }
+              Start-Sleep 1
+            }
+            throw "Steward didn't answer on http://127.0.0.1:8090/healthz"
+          }
+          function Run-Setup($extra) {
+            $p = Start-Process $setup -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=install.log") + $extra) -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "setup exited with $($p.ExitCode)" }
+          }
+
+          Write-Host "--- fresh install (this computer only)"
+          Run-Setup @()
+          Wait-Steward
+          (Get-Service Steward).Status
+          $listen = Get-NetTCPConnection -LocalPort 8090 -State Listen
+          if ($listen.LocalAddress -notcontains "127.0.0.1") { throw "expected 127.0.0.1 only, got $($listen.LocalAddress)" }
+          $page = Invoke-WebRequest http://127.0.0.1:8090/ -UseBasicParsing
+          if ($page.Content -notmatch "Steward") { throw "the home page doesn't look like Steward" }
+          $acl = icacls "$env:ProgramData\Steward"
+          $acl
+          if ($acl -match "BUILTIN\\Users|Everyone|Authenticated Users") { throw "the data folder is readable by ordinary users" }
+          if (-not (Test-Path "$env:ProgramData\Steward\data\steward.db")) { throw "no database in ProgramData\Steward\data" }
+          if (-not (Test-Path "$env:ProgramData\Steward\data\secret.key")) { Write-Host "(no encryption key yet: Steward makes it on first use)" }
+
+          Write-Host "--- update over it, with network access and a password"
+          Run-Setup @("/TASKS=lan", "/StewardPassword=ci-test-password-123")
+          Wait-Steward
+          $listen = Get-NetTCPConnection -LocalPort 8090 -State Listen
+          if ($listen.LocalAddress -notcontains "0.0.0.0") { throw "expected 0.0.0.0 with network access, got $($listen.LocalAddress)" }
+          if (-not (Get-NetFirewallRule -DisplayName Steward -ErrorAction SilentlyContinue)) { throw "no firewall rule" }
+
+          Write-Host "--- uninstall"
+          $p = Start-Process "$env:ProgramFiles\Steward\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          Start-Sleep 5
+          if (Get-Service Steward -ErrorAction SilentlyContinue) { throw "the service is still there after uninstalling" }
+          if (Get-NetFirewallRule -DisplayName Steward -ErrorAction SilentlyContinue) { throw "the firewall rule is still there" }
+          if (-not (Test-Path "$env:ProgramData\Steward\data\steward.db")) { throw "uninstalling removed the data (it should keep it)" }
+          Write-Host "All checks passed"
+
+      - name: Logs
+        if: always()
+        run: |
+          if (Test-Path install.log) { Get-Content install.log -Tail 60 }
+          Get-ChildItem "$env:ProgramData\Steward\logs" -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 60 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Steward-Setup-${{ steps.version.outputs.value }}
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Add to the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Steward $tag" --generate-notes }
+          gh release upload $tag "dist\Steward-Setup-${{ steps.version.outputs.value }}.exe" --clobber

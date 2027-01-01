@@ -7,9 +7,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore: ["mobile/**", ".github/workflows/android.yml"]
+    paths-ignore: ["mobile/**", ".github/workflows/android.yml", "windows/**", ".github/workflows/windows.yml"]
   pull_request:
-    paths-ignore: ["mobile/**", ".github/workflows/android.yml"]
+    paths-ignore: ["mobile/**", ".github/workflows/android.yml", "windows/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 permissions:
