@@ -267,7 +267,7 @@ async function loadAllocation() {
     ? d.today.map((a) => `
         <div class="alloc-row">
           <span class="swatch" style="background:${colorOf[a.account_id]}"></span>
-          <span class="alloc-name">${a.name}<small>${a.institution}${a.subtype ? " · " + a.subtype : ""}</small></span>
+          <span class="alloc-name">${esc(a.name)}<small>${esc(a.institution)}${a.subtype ? " · " + esc(a.subtype) : ""}</small></span>
           <span class="alloc-pct">${a.percent}%<small>${usd(a.balance)}</small></span>
         </div>`).join("") + `<div class="alloc-row"><span></span><span class="alloc-name"><strong>Total assets</strong></span><span class="alloc-pct">${usd(d.total)}</span></div>`
     : `<p class="empty">Link an account to see your allocation.</p>`;
@@ -1387,7 +1387,8 @@ const acctLabel = (a) => {
   return mask ? `${head} ••${mask}` : head;
 };
 
-const esc = (s) => (s || "").replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+// Makes text safe to put in HTML, inside tags and inside quoted attributes alike
+const esc = (s) => String(s || "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* -------------------------------- accounts -------------------------------- */
 async function loadAccounts() {
@@ -3005,7 +3006,7 @@ function init() {
       await api(`/api/bills/${payBill.id}/payments`, { method: "POST", body: JSON.stringify(body) });
     } catch (err) { $("#pay-error").textContent = err.message; $("#pay-error").hidden = false; return; }
     $("#pay-dialog").close();
-    banner(`${payBill.name} marked paid.`, 4000);
+    banner(`${esc(payBill.name)} marked paid.`, 4000);
     loadBills(); loadBudgets(); loadTransactions();
   };
   $("#bill-cancel").onclick = () => { $("#bill-form-card").hidden = true; };
@@ -3019,7 +3020,7 @@ function init() {
     try {
       if (editingBill) await api(`/api/bills/${editingBill.id}`, { method: "PATCH", body: JSON.stringify(body) });
       else await api("/api/bills", { method: "POST", body: JSON.stringify(body) });
-      banner(editingBill ? "Bill saved." : `${body.name} added.`, 4000);
+      banner(editingBill ? "Bill saved." : `${esc(body.name)} added.`, 4000);
       $("#bill-form-card").hidden = true;
       loadBills(); loadBillSuggestions(); loadBudgets(); loadRules();
     } catch (err) { banner(err.message, 8000); }
@@ -3061,7 +3062,7 @@ function init() {
   $("#i-refresh").onclick = async () => {
     banner("Refreshing prices…");
     const r = await api("/api/investments/refresh-prices", { method: "POST" });
-    banner(`Updated ${r.updated} price${r.updated === 1 ? "" : "s"}.` + (r.failed.length ? ` No quote for ${r.failed.join(", ")}; enter those prices by hand.` : "") +
+    banner(`Updated ${r.updated} price${r.updated === 1 ? "" : "s"}.` + (r.failed.length ? ` No quote for ${esc(r.failed.join(", "))}; enter those prices by hand.` : "") +
       " Linked accounts update on Sync.", 8000);
     refreshAll();
   };
