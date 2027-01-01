@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS shared_sessions (
     token_hash TEXT PRIMARY KEY,
     created TEXT DEFAULT CURRENT_TIMESTAMP,
     expires TEXT NOT NULL,
-    last_seen TEXT
+    last_seen TEXT,
+    agent TEXT
 );
 -- Small sign-in values that aren't household settings (so /api/settings never shows them):
 -- shared_pw_hash = a password set in the app that replaces STEWARD_PASSWORD.
@@ -88,6 +89,8 @@ def init(c) -> None:
         c.execute("ALTER TABLE users ADD COLUMN photo TEXT")  # Profile: small picture for the round button, as a data: URL
     if "email_2fa" not in have:
         c.execute("ALTER TABLE users ADD COLUMN email_2fa INTEGER DEFAULT 0")  # two-step sign-in by emailed code (app/mfa.py)
+    if "agent" not in {r["name"] for r in c.execute("PRAGMA table_info(shared_sessions)")}:
+        c.execute("ALTER TABLE shared_sessions ADD COLUMN agent TEXT")  # which device, for Profile > Signed-in devices
 
 
 def any_users() -> bool:
@@ -416,7 +419,7 @@ def clear_shared_password() -> None:
         c.execute("DELETE FROM shared_sessions")
 
 
-def login_shared(username: str, password: str, ip: str) -> dict:
+def login_shared(username: str, password: str, ip: str, agent: str = "") -> dict:
     """Sign-in with the shared password (and STEWARD_USERNAME, when set). Returns {"token"}, or
     {"ticket", ...} when two-step sign-in is on and a code is needed next."""
     key = f"shared|{ip}"
@@ -430,15 +433,16 @@ def login_shared(username: str, password: str, ip: str) -> dict:
     from . import mfa
     if mfa.enabled("install"):
         return mfa.new_ticket("install")
-    return {"token": new_shared_session()}
+    return {"token": new_shared_session(agent)}
 
 
-def new_shared_session() -> str:
+def new_shared_session(agent: str = "") -> str:
     token = secrets.token_urlsafe(32)
     now = dt.datetime.now(dt.timezone.utc)
     with db.connect() as c:
-        c.execute("INSERT INTO shared_sessions (token_hash, expires, last_seen) VALUES (?,?,?)",
-                  (_shared_hash(token, current_shared_secret()), (now + dt.timedelta(days=SESSION_DAYS)).isoformat(), now.isoformat()))
+        c.execute("INSERT INTO shared_sessions (token_hash, expires, last_seen, agent) VALUES (?,?,?,?)",
+                  (_shared_hash(token, current_shared_secret()), (now + dt.timedelta(days=SESSION_DAYS)).isoformat(), now.isoformat(),
+                   (agent or "")[:200]))
         c.execute("DELETE FROM shared_sessions WHERE expires < ?", (now.isoformat(),))
     return token
 
@@ -462,6 +466,50 @@ def end_shared_session(token: str | None, password: str) -> None:
     if token and password:
         with db.connect() as c:
             c.execute("DELETE FROM shared_sessions WHERE token_hash=?", (_shared_hash(token, password),))
+
+
+# ------------------------------ signed-in devices ------------------------------
+# Every sign-in is its own token, so each phone, the Steward app and each browser shows up
+# separately and can be signed out on its own without touching the others.
+def device_name(agent: str | None) -> str:
+    a = agent or ""
+    if not a:
+        return "Unknown device"
+    os_ = ("iPhone" if "iPhone" in a else "iPad" if "iPad" in a else "Android" if "Android" in a else
+           "Windows" if "Windows" in a else "Mac" if "Macintosh" in a or "Mac OS" in a else "Linux" if "Linux" in a else "")
+    if "StewardApp" in a:
+        return f"Steward app on {os_ or 'a phone'}"
+    app = ("Edge" if "Edg/" in a else "Opera" if "OPR/" in a else "Firefox" if "Firefox/" in a else "Chrome" if "Chrome/" in a
+           else "Safari" if "Safari/" in a else "")
+    if not app:
+        return f"Script or app ({a[:40]})"
+    return f"{app} on {os_}" if os_ else app
+
+
+def devices(u: dict | None, token: str | None) -> list[dict]:
+    """The caller's sign-ins: their own personal sessions, or every shared-password session."""
+    if u:
+        cur = hashlib.sha256(token.encode()).hexdigest() if token else ""
+        rows = db.rows("SELECT token_hash, created, last_seen, expires, agent FROM sessions WHERE user_id=? ORDER BY last_seen DESC", (u["id"],))
+    else:
+        cur = _shared_hash(token, current_shared_secret()) if token else ""
+        rows = db.rows("SELECT token_hash, created, last_seen, expires, agent FROM shared_sessions ORDER BY last_seen DESC")
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    return [{"id": r["token_hash"][:16], "name": device_name(r["agent"]), "app": "StewardApp" in (r["agent"] or ""),
+             "created": r["created"], "last_seen": r["last_seen"], "current": r["token_hash"] == cur}
+            for r in rows if r["expires"] >= now]
+
+
+def end_device(u: dict | None, device_id: str) -> bool:
+    """Sign out one device by the short id devices() shows."""
+    if not device_id or len(device_id) != 16 or not all(ch in "0123456789abcdef" for ch in device_id):
+        return False
+    with db.connect() as c:
+        if u:
+            n = c.execute("DELETE FROM sessions WHERE user_id=? AND substr(token_hash,1,16)=?", (u["id"], device_id)).rowcount
+        else:
+            n = c.execute("DELETE FROM shared_sessions WHERE substr(token_hash,1,16)=?", (device_id,)).rowcount
+    return n > 0
 
 
 # --------------------------------- your account --------------------------------
