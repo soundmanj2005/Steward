@@ -52,6 +52,7 @@ class LicenseStatus:
     customer: str = ""
     valid_until: int | None = None
     message: str = ""
+    expires_at: int | None = None  # when the key itself ends (None = never); the lease is shorter
 
     @property
     def commercial(self) -> bool:
@@ -136,9 +137,17 @@ class LicenseClient:
             finally:
                 self.state_path.unlink(missing_ok=True)
 
+    # ---- getting a free key from inside the app ----
+    def request_key(self, name: str, email: str, agree: bool) -> LicenseStatus:
+        """Ask the server for a free key for this name and email, and turn it on here right away."""
+        resp = self._post("/v1/key-request", {"name": name, "email": email, "agree": agree,
+                                              "product": self.product, "machine_name": platform.node()[:100]})
+        return self.activate(resp["license_key"])
+
     # ---- the check apps call ----
     def _from_payload(self, p: dict) -> LicenseStatus:
-        return LicenseStatus(True, p.get("tier", ""), p.get("customer", ""), p.get("valid_until"))
+        return LicenseStatus(True, p.get("tier", ""), p.get("customer", ""), p.get("valid_until"),
+                             expires_at=p.get("expires_at"))
 
     def status(self, online: bool = True) -> LicenseStatus:
         state = self._load()

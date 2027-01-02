@@ -370,7 +370,15 @@ cover making money from Steward itself, such as selling it or offering it as a s
 allowed with or without a key, and no commercial licenses are offered at this time. See
 [License](#license).
 
-Get your free key from the FlexTek licensing site at **https://licensing.soundmanj.xyz**:
+**The quick way, inside Steward:** open the profile button at the top left, then
+**Settings > License**. Under **Get a free key**, enter your name and email, tick the box to agree
+to FlexTek's Terms of Service and Privacy Policy, and press **Get my free key**. Steward gets the
+key from FlexTek and turns it on right away, with no email to wait for. It shows the key once so you
+can keep a copy. One key per email: if yours already has one, paste it under **Already have a
+key?**. To manage the key online later, use **Forgot password** at
+https://licensing.soundmanj.xyz/account to set a password.
+
+**Or get it from the FlexTek licensing site** at **https://licensing.soundmanj.xyz**:
 
 1. Go to https://licensing.soundmanj.xyz and press **Sign up** (or go straight to
    https://licensing.soundmanj.xyz/account and press **Create an account**).
@@ -387,12 +395,14 @@ the lease runs out (two weeks by default) and then asks to reconnect.
 
 - **Lost your key?** Sign in at https://licensing.soundmanj.xyz/account and replace it. The old
   key stops working.
-- **Key about to expire?** In its last 30 days (or after it expires), sign in and press **Renew
-  my license**. The same key keeps working.
+- **Key about to expire?** Nothing to do. Free keys renew by themselves: in the key's last 30 days
+  (or after it runs out), Steward's daily check-in with FlexTek extends it another year, and the
+  same key keeps working. You can also sign in at the licensing site and press **Renew my license**.
 - **Moving to a new server?** Remove the license under **Settings > License** on the old one first.
   That frees its machine slot so the key can be activated on the new one.
 
-Installs without a key never contact the licensing server.
+Installs without a key never contact the licensing server, unless you press **Get my free key**
+under Settings > License (that sends your name, email and this server's host name to FlexTek).
 
 ## Linking real banks
 

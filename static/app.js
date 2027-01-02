@@ -433,6 +433,7 @@ async function loadSettings() {
 }
 
 // License (Settings > License). Everyone can get a free key. Tracking your own business is fine; selling or hosting Steward isn't.
+const fmtLicDate = (t) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 async function loadLicense() {
   const box = $("#license-box");
   let L;
@@ -442,6 +443,7 @@ async function loadLicense() {
     const until = L.valid_until ? new Date(L.valid_until * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
     box.innerHTML = `<p><strong>${L.commercial ? "Commercial license" : esc(L.tier) + " license"}</strong>${L.customer ? ` for ${esc(L.customer)}` : ""}. Noncommercial use only.</p>
       <p class="card-sub">Checked with FlexTek ${until ? `· works offline until ${until}, renews automatically when online` : ""}</p>
+      ${L.expires_at ? `<p class="card-sub">Key good through ${fmtLicDate(L.expires_at)}.${L.tier === "personal" ? " Free keys renew by themselves: in the key's last 30 days, Steward's daily check-in with FlexTek extends it another year." : ""}</p>` : ""}
       <div class="filters"><button class="btn" id="license-remove" type="button">Remove license from this server</button></div>`;
     $("#license-remove").onclick = async () => {
       if (!confirm("Remove the license from this server? This frees its slot so you can use the key on another server.")) return;
@@ -450,23 +452,56 @@ async function loadLicense() {
     };
     return;
   }
-  box.innerHTML = `<p>Using Steward for noncommercial purposes. Get your free license key at <a href="https://licensing.soundmanj.xyz" target="_blank" rel="noopener">licensing.soundmanj.xyz</a>.${L.message && L.message !== "No license entered" ? ` <span class="card-sub">(${esc(L.message)})</span>` : ""}</p>
+  const LS = "https://licensing.soundmanj.xyz";
+  const note = L.message && L.message !== "No license entered" ? ` <span class="card-sub">(${esc(L.message)})</span>` : "";
+  box.innerHTML = `<p>Using Steward for noncommercial purposes.${note}</p>
+    <h3 class="license-h">Get a free key</h3>
+    <p class="card-sub">Enter your name and email and Steward gets your free key from FlexTek and turns it on right away.</p>
+    <form id="license-ask" class="asset-form">
+      <label>Your name <input id="license-name" class="input" autocomplete="name" maxlength="200" required></label>
+      <label>Email <input id="license-email" class="input" type="email" autocomplete="email" maxlength="200" required></label>
+      <button class="btn btn-primary" type="submit">Get my free key</button>
+    </form>
+    <label class="license-agree"><input type="checkbox" id="license-agree"><span>I agree to the FlexTek <a href="${LS}/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="${LS}/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <p id="license-error" class="card-sub" style="color:var(--critical)" role="alert" hidden></p>
+    <h3 class="license-h">Already have a key?</h3>
     <form id="license-form" class="asset-form">
       <label>License key <input id="license-key" class="input" placeholder="FLX-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" required></label>
-      <button class="btn btn-primary" type="submit">Activate</button>
+      <button class="btn" type="submit">Activate</button>
     </form>
-    <p id="license-error" class="card-sub" style="color:var(--critical)" role="alert" hidden></p>`;
+    <p class="card-sub">You can also get or manage your key at <a href="${LS}/account" target="_blank" rel="noopener">licensing.soundmanj.xyz</a>.</p>`;
+  // Keep the reason on the card: the top banner is out of view down here on Settings.
+  const showErr = (msg) => { $("#license-error").textContent = msg; $("#license-error").hidden = !msg; };
+  const done = (key) => {
+    banner("Your free license is on. Thank you!", 5000);
+    loadLicense().then(() => {
+      if (!key) return;
+      // Show the new key once so they can keep a copy; Steward only stores it on this server.
+      const p = document.createElement("p");
+      p.className = "card-sub";
+      p.append("Your key, to keep somewhere safe: ");
+      const code = document.createElement("code"); code.textContent = key; code.style.userSelect = "all";
+      p.append(code);
+      $("#license-box").prepend(p);
+    });
+  };
   $("#license-form").onsubmit = async (ev) => {
     ev.preventDefault();
     try {
       await api("/api/license/activate", { method: "POST", body: JSON.stringify({ license_key: $("#license-key").value }) });
       banner("License activated. Thank you!", 4000);
       loadLicense();
-    } catch (e) {
-      // Keep the reason on the card: the top banner is out of view down here on Settings.
-      $("#license-error").textContent = e.message;
-      $("#license-error").hidden = false;
-    }
+    } catch (e) { showErr(e.message); }
+  };
+  if (ME.user && ME.user.display_name && ME.user.display_name !== ME.user.username) $("#license-name").value = ME.user.display_name;
+  $("#license-ask").onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!$("#license-agree").checked) { showErr("Please agree to the Terms of Service and Privacy Policy first."); return; }
+    const btn = ev.submitter; if (btn) btn.disabled = true;
+    try {
+      const S = await api("/api/license/request", { method: "POST", body: JSON.stringify({ name: $("#license-name").value, email: $("#license-email").value, agree: true }) });
+      done(S.license_key);
+    } catch (e) { showErr(e.message); if (btn) btn.disabled = false; }
   };
 }
 // The use-at-your-own-risk notice. Each person agrees at least once; after that it comes back each

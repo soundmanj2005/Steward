@@ -917,3 +917,7 @@ body[data-role="readonly"] #view-settings .switch { pointer-events: none; opacit
 .reset-flow .reset-method { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
 .reset-flow .reset-show { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); }
 .reset-flow .back { display: block; margin: 12px 0 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.85rem; cursor: pointer; text-decoration: underline; padding: 0; }
+/* Settings > License: get a key by email, or paste one */
+.license-h { font-size: 0.95rem; margin: 16px 0 4px; }
+.license-agree { display: flex; gap: 8px; align-items: flex-start; font-size: 0.85rem; color: var(--text-muted); margin-top: 10px; }
+.license-agree input { margin-top: 3px; }
