@@ -153,7 +153,9 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if CurPageID = PasswordPage.ID then
+  { A silent install can't answer a message box; it gives the password as /StewardPassword=
+    and WriteInstallerEnv checks it instead }
+  if (CurPageID = PasswordPage.ID) and not WizardSilent() then
   begin
     if (PasswordPage.Values[0] = '') and (PasswordPage.Values[1] = '') and (SavedPassword() <> '') then
       Exit;
