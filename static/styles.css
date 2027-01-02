@@ -158,6 +158,9 @@ main { padding: 16px; max-width: 1180px; margin: 0 auto; }
   border-bottom: 1px solid var(--border); color: var(--text-secondary);
 }
 .banner strong { color: var(--text-primary); }
+.pl-result { margin: 0; font-weight: 500; }
+.pl-result.ok { color: var(--good); }
+.pl-result.bad { color: var(--critical); }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .tile {
