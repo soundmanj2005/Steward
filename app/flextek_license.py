@@ -136,6 +136,51 @@ class LicenseClient:
             finally:
                 self.state_path.unlink(missing_ok=True)
 
+    # ---- asking for a free key by email, from inside the app ----
+    # The server emails a link; once the customer presses Confirm there, check_request() picks the
+    # new key up with the saved secret and activates it here.
+    @property
+    def request_path(self) -> Path:
+        return self.dir / "key_request.json"
+
+    def pending_request(self) -> dict | None:
+        try:
+            req = json.loads(self.request_path.read_text())
+        except (OSError, ValueError):
+            return None
+        if req.get("expires_at", 0) < time.time():
+            self.request_path.unlink(missing_ok=True)
+            return None
+        return req
+
+    def request_key(self, name: str, email: str, agree: bool) -> dict:
+        resp = self._post("/v1/key-request", {"name": name, "email": email, "agree": agree,
+                                              "product": self.product, "machine_name": platform.node()[:100]})
+        req = {"request_id": resp["request_id"], "secret": resp["secret"], "email": email.strip().lower(),
+               "expires_at": resp.get("expires_at") or int(time.time()) + 48 * 3600}
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.request_path.write_text(json.dumps(req))
+        return req
+
+    def cancel_request(self) -> None:
+        self.request_path.unlink(missing_ok=True)
+
+    def check_request(self) -> LicenseStatus | None:
+        """None while still waiting; the new status once the key arrived and was activated."""
+        req = self.pending_request()
+        if not req:
+            return None
+        try:
+            resp = self._post("/v1/key-request/status", {"request_id": req["request_id"], "secret": req["secret"]})
+        except LicenseError:
+            self.cancel_request()  # expired or unknown on the server
+            raise
+        if resp.get("status") != "ready" or not resp.get("license_key"):
+            return None
+        status = self.activate(resp["license_key"])
+        self.cancel_request()
+        return status
+
     # ---- the check apps call ----
     def _from_payload(self, p: dict) -> LicenseStatus:
         return LicenseStatus(True, p.get("tier", ""), p.get("customer", ""), p.get("valid_until"))

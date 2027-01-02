@@ -450,25 +450,75 @@ async function loadLicense() {
     };
     return;
   }
-  box.innerHTML = `<p>Using Steward for noncommercial purposes. Get your free license key at <a href="https://licensing.soundmanj.xyz" target="_blank" rel="noopener">licensing.soundmanj.xyz</a>.${L.message && L.message !== "No license entered" ? ` <span class="card-sub">(${esc(L.message)})</span>` : ""}</p>
+  const LS = "https://licensing.soundmanj.xyz";
+  const note = L.message && L.message !== "No license entered" ? ` <span class="card-sub">(${esc(L.message)})</span>` : "";
+  const req = L.request;
+  const ask = req
+    ? `<div id="license-wait" role="status">
+        <p><strong>Check your email.</strong> We sent a link to <strong>${esc(req.email)}</strong>. Open it and press Confirm, and Steward turns your key on by itself. If that email already has a key, the message says so instead; paste that key below.</p>
+        <p class="card-sub" id="license-wait-note">Waiting for you to confirm… The link works for 48 hours. Not there? Check your spam folder.</p>
+        <div class="filters"><button class="btn btn-primary" id="license-check" type="button">I confirmed it, check now</button>
+          <button class="btn" id="license-cancel" type="button">Use a different email</button></div>
+      </div>`
+    : `<h3 class="license-h">Get a free key</h3>
+      <p class="card-sub">Enter your email and FlexTek sends you a link. Press Confirm in that email and your key turns on here by itself.</p>
+      <form id="license-ask" class="asset-form">
+        <label>Your name <input id="license-name" class="input" autocomplete="name" maxlength="200" required></label>
+        <label>Email <input id="license-email" class="input" type="email" autocomplete="email" maxlength="200" required></label>
+        <button class="btn btn-primary" type="submit">Email me a key</button>
+      </form>
+      <label class="license-agree"><input type="checkbox" id="license-agree"><span>I agree to the FlexTek <a href="${LS}/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="${LS}/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>`;
+  box.innerHTML = `<p>Using Steward for noncommercial purposes.${note}</p>
+    ${ask}
+    <p id="license-error" class="card-sub" style="color:var(--critical)" role="alert" hidden></p>
+    <h3 class="license-h">Already have a key?</h3>
     <form id="license-form" class="asset-form">
       <label>License key <input id="license-key" class="input" placeholder="FLX-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" required></label>
-      <button class="btn btn-primary" type="submit">Activate</button>
+      <button class="btn" type="submit">Activate</button>
     </form>
-    <p id="license-error" class="card-sub" style="color:var(--critical)" role="alert" hidden></p>`;
+    <p class="card-sub">You can also get or manage your key at <a href="${LS}/account" target="_blank" rel="noopener">licensing.soundmanj.xyz</a>.</p>`;
+  // Keep the reason on the card: the top banner is out of view down here on Settings.
+  const showErr = (msg) => { $("#license-error").textContent = msg; $("#license-error").hidden = !msg; };
   $("#license-form").onsubmit = async (ev) => {
     ev.preventDefault();
     try {
       await api("/api/license/activate", { method: "POST", body: JSON.stringify({ license_key: $("#license-key").value }) });
       banner("License activated. Thank you!", 4000);
       loadLicense();
-    } catch (e) {
-      // Keep the reason on the card: the top banner is out of view down here on Settings.
-      $("#license-error").textContent = e.message;
-      $("#license-error").hidden = false;
-    }
+    } catch (e) { showErr(e.message); }
   };
+  if (!req) {
+    if (ME.user && ME.user.display_name && ME.user.display_name !== ME.user.username) $("#license-name").value = ME.user.display_name;
+    $("#license-ask").onsubmit = async (ev) => {
+      ev.preventDefault();
+      if (!$("#license-agree").checked) { showErr("Please agree to the Terms of Service and Privacy Policy first."); return; }
+      const btn = ev.submitter; if (btn) btn.disabled = true;
+      try {
+        await api("/api/license/request", { method: "POST", body: JSON.stringify({ name: $("#license-name").value, email: $("#license-email").value, agree: true }) });
+        loadLicense();
+      } catch (e) { showErr(e.message); if (btn) btn.disabled = false; }
+    };
+    return;
+  }
+  const check = async (byHand) => {
+    let S;
+    try { S = await api("/api/license/request/check", { method: "POST" }); }
+    catch (e) { clearInterval(licenseTimer); showErr(e.message); loadLicense(); return; }
+    if (S.licensed) { clearInterval(licenseTimer); banner("Your free license is on. Thank you!", 5000); loadLicense(); }
+    else if (!S.request) { clearInterval(licenseTimer); loadLicense(); }
+    else if (byHand) $("#license-wait-note").textContent = "Not confirmed yet. Open the link in the email and press Confirm, then try again.";
+  };
+  $("#license-check").onclick = () => check(true);
+  $("#license-cancel").onclick = async () => { clearInterval(licenseTimer); await api("/api/license/request", { method: "DELETE" }).catch(() => {}); loadLicense(); };
+  // Check by itself every 5 seconds for 15 minutes while the License card is on screen.
+  const startedAt = Date.now();
+  clearInterval(licenseTimer);
+  licenseTimer = setInterval(() => {
+    if (!document.body.contains($("#license-wait")) || Date.now() - startedAt > 15 * 60 * 1000) { clearInterval(licenseTimer); return; }
+    if (!document.hidden) check(false);
+  }, 5000);
 }
+let licenseTimer = null;
 // The use-at-your-own-risk notice. Each person agrees at least once; after that it comes back each
 // time they open Steward unless they ticked "Do not show this again". That choice is saved on the
 // server for their sign-in (or for the install without personal sign-ins), so it follows them
