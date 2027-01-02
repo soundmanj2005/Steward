@@ -968,6 +968,7 @@
     if (path === "/api/assistant/ask") {
       return { model: S.settings.assistant_model, used: [], answer: "This demo can't reach Claude, since it runs entirely in your browser with made-up data.\n\nIn your own Steward, with an Anthropic API key saved under **Settings > Ask Steward**, Claude would look up the answer in your transactions, budgets, mileage log and reports, and reply here with the numbers it found." };
     }
+    if (path === "/api/plaid/keys/test") return { ok: true, env: "sandbox" };
     if (path === "/api/plaid/keys") fail(400, "Saving Plaid keys is turned off in this demo. In your own Steward they're checked with Plaid and stored encrypted on your server.");
     if (path.startsWith("/api/assistant")) fail(400, "Saving an API key is turned off in this demo. In your own Steward it's stored encrypted on your server.");
     if (method === "PATCH" && (m = path.match(/^\/api\/credit\/items\/(\d+)$/))) {

@@ -304,7 +304,7 @@ a license key, remove it under **Settings > License** on the old machine first.
   on the server (in Docker: `docker exec -it steward python -m app.users reset <name>`). Without
   personal sign-ins, `python -m app.users reset-shared` forgets a password set in Steward and goes
   back to `STEWARD_PASSWORD`.
-- **Link a bank fails:** open **Settings > Bank connections** and press **Check and save**. It tells you
+- **Link a bank fails:** open **Settings > Bank connections** and press **Test connection**. It tells you
   if Plaid rejects the keys; the secret must be the one for the environment you picked.
 
 ## How to use Steward
@@ -406,6 +406,9 @@ Installs without a key never contact the licensing server.
    accounts. Plaid's free Limited Production tier covers a handful of items, which is plenty for
    one household.
 4. **Accounts → Link a bank**. No restart needed.
+
+**Test connection** on the same card checks the keys already saved (including ones copied from
+Docker) with Plaid at any time, without retyping the secret or changing anything.
 
 **Keys in Docker, Unraid or `.env` instead.** `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_ENV` still
 work. At start Steward copies them into its data folder, so they show under Settings and keep
