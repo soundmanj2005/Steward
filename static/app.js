@@ -2548,6 +2548,7 @@ async function loadPlaidSettings() {
   const note = !k.configured ? "Not set yet. Until it is, you can load demo data on the Accounts tab."
     : `${from} Stored encrypted on this server.` + (k.source === "settings" && k.env_set ? " These win over the keys in your Docker settings until those are changed." : "");
   $("#pl-hint").textContent = note;
+  $("#pl-test").hidden = !k.configured;
   $("#pl-remove").hidden = !(k.configured && (k.source === "settings" || !k.env_set));
   $("#pl-remove").textContent = k.env_set ? "Go back to the Docker keys" : "Remove saved keys";
   PLAID_KEYS = k;
@@ -2752,6 +2753,13 @@ function initMoreFeatures() {
     catch (err) { return banner(esc(err.message), 8000); }
     banner("Plaid keys saved. You can link a bank on the Accounts tab now.", 5000);
     loadPlaidSettings(); loadStatus();
+  };
+  $("#pl-test").onclick = async () => {
+    banner("Testing the saved keys with Plaid…");
+    try {
+      const r = await api("/api/plaid/keys/test", { method: "POST", body: "{}" });
+      banner(`Plaid accepted the saved keys for ${r.env === "production" ? "Production (your real banks)" : "Sandbox (test banks)"}. You're ready to link a bank.`, 6000);
+    } catch (err) { banner(esc(err.message), 9000); }
   };
   $("#pl-remove").onclick = async () => {
     const back = PLAID_KEYS && PLAID_KEYS.env_set;

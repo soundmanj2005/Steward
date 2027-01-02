@@ -127,6 +127,15 @@ def _check(client_id: str, secret: str, env_: str) -> None:
     raise ValueError(f"Plaid said: {d.get('error_message') or r.status_code}")
 
 
+def test_keys() -> dict:
+    """Checks the keys in use with Plaid without changing anything."""
+    k = keys()
+    if not k:
+        raise ValueError("No Plaid keys are set yet. Enter them above and press Check and save.")
+    _check(k["client_id"], k["secret"], k["env"])
+    return {"ok": True, "env": k["env"]}
+
+
 def save_keys(body: dict) -> dict:
     """Saves keys typed in Settings. A blank secret keeps the one already saved."""
     cur = keys() or {}

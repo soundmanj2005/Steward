@@ -2018,6 +2018,14 @@ def plaid_save_keys(body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/plaid/keys/test")
+def plaid_test_keys():
+    try:
+        return plaid.test_keys()
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.delete("/api/plaid/keys")
 def plaid_remove_keys():
     return plaid.remove_keys()
