@@ -33,14 +33,9 @@ def client() -> LicenseClient:
 
 
 def _public(s: LicenseStatus) -> dict:
-    out = {"configured": configured(), "licensed": s.licensed, "commercial": s.commercial,
-           "tier": s.tier if s.licensed else "noncommercial", "customer": s.customer,
-           "valid_until": s.valid_until, "message": s.message, "request": None}
-    if configured() and not s.licensed:
-        req = client().pending_request()
-        if req:
-            out["request"] = {"email": req["email"], "expires_at": req["expires_at"]}
-    return out
+    return {"configured": configured(), "licensed": s.licensed, "commercial": s.commercial,
+            "tier": s.tier if s.licensed else "noncommercial", "customer": s.customer,
+            "valid_until": s.valid_until, "expires_at": s.expires_at, "message": s.message}
 
 
 _OFFLINE = ("Couldn't reach the FlexTek license server. Check this server's internet connection "
@@ -48,7 +43,7 @@ _OFFLINE = ("Couldn't reach the FlexTek license server. Check this server's inte
 
 
 def request_key(name: str, email: str, agree: bool) -> dict:
-    """Ask the license server to email a free key to this address (Settings > License)."""
+    """Get a free key from the license server for this name and email and turn it on (Settings > License)."""
     if not configured():
         raise ValueError("Licensing isn't set up in this build yet.")
     name, email = " ".join((name or "").split()), (email or "").strip()
@@ -59,30 +54,14 @@ def request_key(name: str, email: str, agree: bool) -> dict:
     if not agree:
         raise ValueError("Please agree to the Terms of Service and Privacy Policy first.")
     try:
-        client().request_key(name, email, True)
+        c = client()
+        out = _public(c.request_key(name, email, True))
+        # Shown once in Settings so they can keep a copy of their new key.
+        return {**out, "license_key": c._load().get("license_key", "")}
     except LicenseError as e:
         raise ValueError(str(e)) from None
     except OSError:
         raise ValueError(_OFFLINE) from None
-    return status()
-
-
-def check_request() -> dict:
-    """Pick up the emailed key once the customer confirmed it, and turn it on."""
-    if configured():
-        try:
-            client().check_request()
-        except LicenseError as e:
-            raise ValueError(str(e)) from None
-        except (OSError, ValueError):
-            pass  # offline for now: keep waiting
-    return status()
-
-
-def cancel_request() -> dict:
-    if configured():
-        client().cancel_request()
-    return status()
 
 
 def status() -> dict:
@@ -98,9 +77,7 @@ def activate(key: str) -> dict:
     if not key:
         raise ValueError("Enter a license key.")
     try:
-        out = _public(client().activate(key))
-        client().cancel_request()  # a key typed in by hand ends any emailed request
-        return {**out, "request": None}
+        return _public(client().activate(key))
     except LicenseError as e:
         raise ValueError(str(e)) from None
     except OSError:

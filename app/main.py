@@ -480,19 +480,6 @@ async def license_request(body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
-@app.post("/api/license/request/check")
-async def license_request_check():
-    try:
-        return await asyncio.to_thread(licensing.check_request)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-
-@app.delete("/api/license/request")
-async def license_request_cancel():
-    return await asyncio.to_thread(licensing.cancel_request)
-
-
 @app.post("/api/license/deactivate")
 async def license_deactivate():
     return await asyncio.to_thread(licensing.deactivate)
