@@ -20,6 +20,7 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
+# Plaid keys can also be set in Settings > Bank connections; see app/plaid.py for which wins
 PLAID_CLIENT_ID = os.environ.get("PLAID_CLIENT_ID", "")
 PLAID_SECRET = os.environ.get("PLAID_SECRET", "")
 PLAID_ENV = os.environ.get("PLAID_ENV", "sandbox").lower()
@@ -35,10 +36,6 @@ KEY_PATH = DATA_DIR / "secret.key"
 API_TOKEN_PATH = DATA_DIR / "api_token"
 # Browser apps on other ports that may call the read-only API, comma separated
 CORS_ORIGINS = [o.strip() for o in os.environ.get("STEWARD_CORS_ORIGINS", "").split(",") if o.strip()]
-
-
-def plaid_configured() -> bool:
-    return bool(PLAID_CLIENT_ID and PLAID_SECRET)
 
 # Optional email for alerts (any SMTP server, e.g. Gmail with an app password)
 SMTP_HOST = os.environ.get("STEWARD_SMTP_HOST", "")

@@ -887,6 +887,7 @@
       }
       if (path === "/api/imports") return { history: [], accounts: S.accounts.filter((a) => ["depository", "credit"].includes(a.type)).map((a) => ({ id: a.id, name: a.name, mask: a.mask })), pdf: true };
       if (path === "/api/digest") return { smtp: false, to: S.settings.email_to || "", last: null };
+      if (path === "/api/plaid/keys") return { configured: true, client_id: "demo-client-id", secret_hint: "…demo", env: "sandbox", source: "settings", env_set: false, env_differs: false, linked: 0 };
       if (path === "/api/assistant") return { ready: true, source: "demo", hint: "demo", model: S.settings.assistant_model, models: { "claude-opus-5-5": "Claude Opus 5.5 (best answers)", "claude-sonnet-5-5": "Claude Sonnet 5.5 (faster, cheaper)" } };
       return undefined;
     }
@@ -967,6 +968,7 @@
     if (path === "/api/assistant/ask") {
       return { model: S.settings.assistant_model, used: [], answer: "This demo can't reach Claude, since it runs entirely in your browser with made-up data.\n\nIn your own Steward, with an Anthropic API key saved under **Settings > Ask Steward**, Claude would look up the answer in your transactions, budgets, mileage log and reports, and reply here with the numbers it found." };
     }
+    if (path === "/api/plaid/keys") fail(400, "Saving Plaid keys is turned off in this demo. In your own Steward they're checked with Plaid and stored encrypted on your server.");
     if (path.startsWith("/api/assistant")) fail(400, "Saving an API key is turned off in this demo. In your own Steward it's stored encrypted on your server.");
     if (method === "PATCH" && (m = path.match(/^\/api\/credit\/items\/(\d+)$/))) {
       const it = S.credit.items.find((x) => x.id === Number(m[1])) || fail(404, "Not found");

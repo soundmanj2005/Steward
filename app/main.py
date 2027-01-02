@@ -69,6 +69,7 @@ def _restart_daily_loop():
 async def lifespan(_app):
     db.init()
     settings.apply_timezone()
+    plaid.adopt_env()  # Plaid keys from .env / Docker settings are saved so the app shows them
     if config.EXPOSED and len(config.PASSWORD) < 12 and not users.any_users() and not users.shared_pw_hash():
         raise SystemExit("STEWARD_PASSWORD must be set (12+ characters) when Steward is reachable from the network, "
                          "until you add sign-ins on Settings > People and sign-in.")
@@ -220,7 +221,7 @@ async def plaid_error(_req, e: plaid.PlaidError):
 @app.get("/api/status")
 def status():
     items = db.rows("SELECT id, institution, status, last_synced, is_demo FROM items ORDER BY institution")
-    return {"plaid_configured": config.plaid_configured(), "plaid_env": config.PLAID_ENV,
+    return {"plaid_configured": plaid.configured(), "plaid_env": plaid.env(),
             "items": items, "has_demo": any(i["is_demo"] for i in items),
             "sync_hour": config.SYNC_HOUR, "rentcast_configured": bool(config.RENTCAST_API_KEY), "today": dt.date.today().isoformat()}
 
@@ -2004,6 +2005,24 @@ def run_backup_now():
 
 
 # ---------- Plaid ----------
+@app.get("/api/plaid/keys")
+def plaid_keys():
+    return plaid.key_status()
+
+
+@app.put("/api/plaid/keys")
+def plaid_save_keys(body: dict = Body(...)):
+    try:
+        return plaid.save_keys(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/plaid/keys")
+def plaid_remove_keys():
+    return plaid.remove_keys()
+
+
 @app.post("/api/plaid/link-token")
 def link_token(body: dict = Body(default={})):
     token = None
@@ -2021,7 +2040,7 @@ def exchange(body: dict = Body(...)):
 
 @app.post("/api/plaid/sandbox-link")
 def sandbox_link():
-    if config.PLAID_ENV != "sandbox":
+    if plaid.env() != "sandbox":
         raise HTTPException(400, "Only available in sandbox")
     return sync.link_item(plaid.sandbox_public_token())
 
