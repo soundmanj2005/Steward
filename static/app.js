@@ -2538,6 +2538,22 @@ async function loadDigestSettings() {
   $("#dg-hint").textContent = !st.smtp ? "Needs the STEWARD_SMTP_* mail settings in your .env, like email alerts."
     : (st.to ? `Goes to ${st.to}.` : "Add an address here or in the alert email above.") + (st.last ? ` Last sent for ${monthLabel(st.last)}.` : "");
 }
+async function loadPlaidSettings() {
+  const k = await api("/api/plaid/keys");
+  $("#pl-id").value = k.client_id || "";
+  $("#pl-env").value = k.env;
+  $("#pl-secret").value = "";
+  $("#pl-secret").placeholder = k.configured ? `saved (${k.secret_hint}), leave blank to keep it` : "the secret for the environment above";
+  const from = k.source === "environment" ? "Copied from your Docker / Unraid settings (or .env) and saved here." : k.source === "settings" ? "Saved here in Settings." : "";
+  const note = !k.configured ? "Not set yet. Until it is, you can load demo data on the Accounts tab."
+    : `${from} Stored encrypted on this server.` + (k.source === "settings" && k.env_set ? " These win over the keys in your Docker settings until those are changed." : "");
+  $("#pl-hint").textContent = note;
+  $("#pl-remove").hidden = !(k.configured && (k.source === "settings" || !k.env_set));
+  $("#pl-remove").textContent = k.env_set ? "Go back to the Docker keys" : "Remove saved keys";
+  PLAID_KEYS = k;
+}
+let PLAID_KEYS = null;
+
 async function loadAssistantSettings() {
   if (!on("assistant")) return;
   const st = await api("/api/assistant");
@@ -2726,6 +2742,23 @@ function initMoreFeatures() {
     catch (err) { banner(esc(err.message), 7000); }
   };
 
+  $("#plaid-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const body = { client_id: $("#pl-id").value.trim(), secret: $("#pl-secret").value.trim(), env: $("#pl-env").value };
+    if (PLAID_KEYS && PLAID_KEYS.linked && PLAID_KEYS.configured && body.env !== PLAID_KEYS.env &&
+        !await ask({ title: `Switch to ${body.env}?`, body: "Banks you linked belong to the old environment. They'll show as needing reconnecting, and you'll link them again under the new one.", ok: "Switch" })) return;
+    banner("Checking the keys with Plaid…");
+    try { await api("/api/plaid/keys", { method: "PUT", body: JSON.stringify(body) }); }
+    catch (err) { return banner(esc(err.message), 8000); }
+    banner("Plaid keys saved. You can link a bank on the Accounts tab now.", 5000);
+    loadPlaidSettings(); loadStatus();
+  };
+  $("#pl-remove").onclick = async () => {
+    const back = PLAID_KEYS && PLAID_KEYS.env_set;
+    if (!await ask({ title: back ? "Go back to the Docker keys?" : "Remove the Plaid keys?", body: back ? "Steward uses the Plaid keys from your Docker / Unraid settings again." : "Syncing and linking banks stop until you add keys again. Linked banks and their transactions stay.", ok: back ? "Go back" : "Remove" })) return;
+    await api("/api/plaid/keys", { method: "DELETE" });
+    loadPlaidSettings(); loadStatus();
+  };
   $("#as-form").onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -2851,7 +2884,7 @@ async function loadStatus() {
   if (!s.items.length) {
     banner(s.plaid_configured
       ? `<strong>Nothing linked yet.</strong> Go to Accounts to link a bank, or load demo data to look around.`
-      : `<strong>Plaid keys not set.</strong> Add PLAID_CLIENT_ID and PLAID_SECRET to <code>.env</code> and restart to link real banks. Until then, load demo data from the Accounts tab.`);
+      : `<strong>Plaid keys not set.</strong> Add them under Settings &gt; Bank connections to link real banks. Until then, load demo data from the Accounts tab.`);
   } else if (broken.length) {
     banner(`<strong>${esc(broken[0].institution)} needs reconnecting</strong> (${esc(broken[0].status)}). Fix it on the Accounts tab.`);
   } else {
@@ -2872,7 +2905,7 @@ async function refreshAll() {
       when("budgets", loadBudgets), when("investments", loadInvestments), when("investments", loadApiToken), when("bills", loadBills), when("bills", loadBillSuggestions),
       when("receipts", loadReceipts), loadAlerts(), loadGoals(), loadSubscriptions(), loadHealth(), loadMilestones(),
       loadForecast(), loadDashForecast(), loadDebts(), loadDebtHistory(), loadTrends(), loadBusiness(), loadTaxes(), loadCredit(), loadBackupStatus(),
-      loadIndependence(), loadMileage(), loadDocuments(), loadImports(), loadDigestSettings(), loadAssistantSettings(), loadEvents(), loadFunds(), loadW2(), loadProfile(), loadDashRetire()]);
+      loadIndependence(), loadMileage(), loadDocuments(), loadImports(), loadDigestSettings(), loadAssistantSettings(), loadPlaidSettings(), loadEvents(), loadFunds(), loadW2(), loadProfile(), loadDashRetire()]);
     await loadTransactions();
     await loadLedger();  // ledger.js
   } catch (e) {

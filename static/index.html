@@ -1305,6 +1305,18 @@
       </form>
     </div>
 
+    <div class="card" id="plaid-card">
+      <div class="card-head"><div><h2>Bank connections (Plaid)</h2>
+        <p class="card-sub">Steward links banks through Plaid with your own free keys from <a href="https://dashboard.plaid.com/developers/keys" target="_blank" rel="noopener">dashboard.plaid.com</a>. Keys set in Docker, Unraid or <code>.env</code> show here too and are saved in Steward's data folder, so they survive an update or a recreated container.</p></div></div>
+      <form id="plaid-form" class="asset-form notify-form">
+        <label>Environment <select id="pl-env" class="select"><option value="sandbox">Sandbox (test banks)</option><option value="production">Production (your real banks)</option></select></label>
+        <label class="wide">Client ID <input id="pl-id" class="input" autocomplete="off" spellcheck="false" placeholder="24 letters and numbers"></label>
+        <label class="wide">Secret <input id="pl-secret" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="the secret for the environment above">
+          <small class="muted" id="pl-hint"></small></label>
+        <div class="filters wide"><button class="btn btn-primary" type="submit">Check and save</button><button class="btn" type="button" id="pl-remove" hidden>Remove saved keys</button></div>
+      </form>
+    </div>
+
     <div class="card">
       <div class="card-head"><div><h2>Features</h2>
         <p class="card-sub">Turn off anything you don't use. Its tab, cards and alerts disappear, and its data is kept for when you turn it back on. Accounts, transactions and the dashboard are always on.</p></div></div>

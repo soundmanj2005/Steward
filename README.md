@@ -106,7 +106,8 @@ later; your data folder moves with you (see [Moving to another machine](#moving-
 - **Nothing is required to try it.** Demo data shows every chart without a bank account or keys.
 - **A password of 12+ characters** if you run it in Docker or on Unraid. The container won't
   start without one.
-- **Plaid keys** (free) when you're ready to link real banks. See [Linking real banks](#linking-real-banks).
+- **Plaid keys** (free) when you're ready to link real banks. Paste them under **Settings > Bank connections**,
+  or set them in Docker, Unraid or `.env`. See [Linking real banks](#linking-real-banks).
   Without them you can still import OFX, QFX, CSV or PDF statements.
 - **Optional:** a free RentCast key for home values, SMTP details for email alerts and the monthly
   digest, an Anthropic API key for **Ask**, and a backup passphrase. All are listed in
@@ -134,7 +135,8 @@ at 6 AM) without anyone signed in. It brings its own copy of Python; you don't i
 - **Your data** (database, encryption key, backups) is in `C:\ProgramData\Steward\data`. Only
   administrators can open that folder. Back it up like any other folder, or turn on encrypted
   nightly backups.
-- **Settings** such as Plaid keys go in `C:\ProgramData\Steward\steward.env` (same names as
+- **Plaid keys** can be pasted in the app under **Settings > Bank connections**. Other
+  **settings** go in `C:\ProgramData\Steward\steward.env` (same names as
   [`.env.example`](.env.example)). Open Notepad with **Run as administrator** to edit it, then restart
   the **Steward** service (Start menu > Services, or `net stop Steward` and `net start Steward`).
 - **Updating**: run the newer installer over the old one. Your data and settings stay.
@@ -272,7 +274,7 @@ Change `.env` (or the container's settings on Unraid), then restart Steward.
 |---|---|
 | `STEWARD_PASSWORD` | Sign-in password. Required (12+ characters) in Docker until you add people under **Settings > People**. |
 | `STEWARD_USERNAME` | Optional username to go with the password. |
-| `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Plaid keys for linking banks. `sandbox` for practice, `production` for real accounts. |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Plaid keys for linking banks. `sandbox` for practice, `production` for real accounts. Optional: you can also set them under **Settings > Bank connections**. Keys set here are saved in the data folder at start and show in the app. |
 | `TZ` | Optional. Used only if you choose "From the host" under Settings > Time zone; normally Steward uses your browser's time zone. |
 | `STEWARD_SYNC_HOUR` | Hour (0 to 23) for the daily sync. Default 6. |
 | `RENTCAST_API_KEY` | Free key for monthly home value estimates. |
@@ -302,7 +304,8 @@ a license key, remove it under **Settings > License** on the old machine first.
   on the server (in Docker: `docker exec -it steward python -m app.users reset <name>`). Without
   personal sign-ins, `python -m app.users reset-shared` forgets a password set in Steward and goes
   back to `STEWARD_PASSWORD`.
-- **Link a bank fails:** check the Plaid keys in `.env` match `PLAID_ENV`, then restart Steward.
+- **Link a bank fails:** open **Settings > Bank connections** and press **Check and save**. It tells you
+  if Plaid rejects the keys; the secret must be the one for the environment you picked.
 
 ## How to use Steward
 
@@ -315,8 +318,8 @@ a license key, remove it under **Settings > License** on the old machine first.
 2. **Look around with demo data (optional).** **Accounts > Load demo data** fills Steward with 13
    months of made-up accounts so every chart has something in it. **Remove demo data** on the
    same tab clears it before you add your own.
-3. **Link your banks.** Put your Plaid keys in `.env` (see [Linking real banks](#linking-real-banks)),
-   restart, then **Accounts > Link a bank** and sign in to each bank in Plaid's window. Steward
+3. **Link your banks.** Paste your Plaid keys under **Settings > Bank connections** (see
+   [Linking real banks](#linking-real-banks)), then **Accounts > Link a bank** and sign in to each bank in Plaid's window. Steward
    pulls your accounts and transactions and rebuilds your past balances so the net worth chart has
    history on day one. For a bank Plaid can't reach, use **Accounts > Import a statement** with an OFX, QFX,
    CSV or PDF statement from the bank's website.
@@ -395,12 +398,20 @@ Installs without a key never contact the licensing server.
 
 1. Create a free Plaid account at https://dashboard.plaid.com and copy your keys from
    **Developers → Keys**.
-2. `cp .env.example .env` and fill in `PLAID_CLIENT_ID` and `PLAID_SECRET`.
-3. Leave `PLAID_ENV=sandbox` to practice with Plaid's fake banks (username
-   `user_good`, password `pass_good`). Switch to `PLAID_ENV=production` with your
-   production secret once you want your real accounts — Plaid's free Limited
-   Production tier covers a handful of items, which is plenty for one household.
-4. Restart, then **Accounts → Link a bank**.
+2. In Steward, open **Settings > Bank connections**, paste the client ID and secret, pick the
+   environment and press **Check and save**. Steward asks Plaid whether the keys work before it
+   saves them, and stores the secret encrypted in the data folder.
+3. Leave **Sandbox** to practice with Plaid's fake banks (username `user_good`, password
+   `pass_good`). Switch to **Production** with your production secret once you want your real
+   accounts. Plaid's free Limited Production tier covers a handful of items, which is plenty for
+   one household.
+4. **Accounts → Link a bank**. No restart needed.
+
+**Keys in Docker, Unraid or `.env` instead.** `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_ENV` still
+work. At start Steward copies them into its data folder, so they show under Settings and keep
+working if the container is recreated without them. The most recent change wins: keys you save in
+the app stand across restarts, until you change the Docker values, which then replace them.
+**Go back to the Docker keys** in Settings drops the app's keys and uses the Docker ones again.
 
 **Linking the same bank twice.** Plaid gives each new connection fresh account IDs, so
 Steward compares the bank plus each account's type and last 4 digits. If everything you
