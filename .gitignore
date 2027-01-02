@@ -6,3 +6,5 @@ __pycache__/
 demo-page/steward-demo.html
 *.zip
 .DS_Store
+build/
+dist/

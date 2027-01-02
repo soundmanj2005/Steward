@@ -33,7 +33,7 @@ in `data/`, and the bank tokens inside it are encrypted.
 ## Contents
 
 - [What Steward does](#what-steward-does)
-- [Setup](#setup): [your own computer](#option-1-your-own-computer-windows-macos-linux), [Docker](#option-2-docker-on-a-home-server-or-nas), [Unraid](#option-3-unraid), [after it's running](#after-its-running), [troubleshooting](#if-something-goes-wrong)
+- [Setup](#setup): [Windows installer](#windows-installer-easiest-on-windows), [your own computer](#option-1-your-own-computer-windows-macos-linux), [Docker](#option-2-docker-on-a-home-server-or-nas), [Unraid](#option-3-unraid), [after it's running](#after-its-running), [troubleshooting](#if-something-goes-wrong)
 - [How to use Steward](#how-to-use-steward): [your first hour](#your-first-hour), [your money routine](#your-money-routine)
 - [Getting a license key](#getting-a-license-key)
 - [Feature guide](#linking-real-banks): every tab and setting in detail
@@ -96,6 +96,7 @@ later; your data folder moves with you (see [Moving to another machine](#moving-
 
 | Where | Best for | Reachable from |
 |---|---|---|
+| [Windows installer](#windows-installer-easiest-on-windows) | A Windows PC, with no Python or Docker to set up | That PC, or your home network if you tick the box |
 | [Your own computer](#option-1-your-own-computer-windows-macos-linux) (Windows, macOS, Linux) | Trying it out, or one person on one computer | That computer only |
 | [Docker](#option-2-docker-on-a-home-server-or-nas) | A home server or NAS that's always on | Your home network |
 | [Unraid](#option-3-unraid) | Unraid servers, installed from the Apps tab | Your home network |
@@ -116,7 +117,38 @@ later; your data folder moves with you (see [Moving to another machine](#moving-
 Run this way, Steward listens on `127.0.0.1` only, so nothing else on your network can reach it,
 and no password is needed.
 
-**Windows**
+#### Windows installer (easiest on Windows)
+
+1. Download **`Steward-Setup-<version>.exe`** from the [latest release](https://github.com/soundmanj2005/steward/releases/latest).
+2. Run it. The installer isn't code-signed yet, so Windows may say it "protected your PC": press
+   **More info**, then **Run anyway**.
+3. Choose your options. Tick **Let my phone and other devices on my home network use Steward**
+   only if you want the [phone app](mobile/) or other computers to reach it; you'll then set a
+   password of 12+ characters.
+4. When it finishes, Steward opens in your browser at http://127.0.0.1:8090. Later, use the
+   **Steward** shortcut in the Start menu.
+
+Steward runs as a Windows service, so it starts with the computer and keeps running (and syncing
+at 6 AM) without anyone signed in. It brings its own copy of Python; you don't install anything else.
+
+- **Your data** (database, encryption key, backups) is in `C:\ProgramData\Steward\data`. Only
+  administrators can open that folder. Back it up like any other folder, or turn on encrypted
+  nightly backups.
+- **Settings** such as Plaid keys go in `C:\ProgramData\Steward\steward.env` (same names as
+  [`.env.example`](.env.example)). Open Notepad with **Run as administrator** to edit it, then restart
+  the **Steward** service (Start menu > Services, or `net stop Steward` and `net start Steward`).
+- **Updating**: run the newer installer over the old one. Your data and settings stay.
+- **Network access**: the installer opens port 8090 in the Windows firewall for *Private* networks
+  only. If your phone can't connect, check that Windows calls your home Wi-Fi a private network
+  (Settings > Network & internet > your network > Private). To change the password or turn
+  network access off, run the installer again.
+- **Uninstalling** (Settings > Apps) removes the program, the service and the firewall rule and
+  keeps `C:\ProgramData\Steward`, so delete that folder yourself if you want your data gone.
+- **Logs** are in `C:\ProgramData\Steward\logs` if it won't start.
+- Reading receipt photos, PDF receipts, PDF statements and W-2s isn't in the installer yet (it
+  needs Tesseract and Poppler). Import statements as OFX, QFX or CSV instead.
+
+#### Windows with Python (run it yourself)
 
 1. Install **Python 3.12 or newer** from https://www.python.org/downloads/. On the first screen of
    the installer, tick **Add python.exe to PATH**.
