@@ -2543,6 +2543,7 @@ async function loadPlaidSettings() {
   $("#pl-id").value = k.client_id || "";
   $("#pl-env").value = k.env;
   $("#pl-secret").value = "";
+  plaidResult("", "");
   $("#pl-secret").placeholder = k.configured ? `saved (${k.secret_hint}), leave blank to keep it` : "the secret for the environment above";
   const from = k.source === "environment" ? "Copied from your Docker / Unraid settings (or .env) and saved here." : k.source === "settings" ? "Saved here in Settings." : "";
   const note = !k.configured ? "Not set yet. Until it is, you can load demo data on the Accounts tab."
@@ -2554,6 +2555,11 @@ async function loadPlaidSettings() {
   PLAID_KEYS = k;
 }
 let PLAID_KEYS = null;
+// Results show in the card itself: the page banner sits at the top, out of sight this far down Settings
+function plaidResult(text, kind) {
+  const el = $("#pl-result");
+  el.textContent = text; el.className = "wide pl-result" + (kind ? " " + kind : ""); el.hidden = !text;
+}
 
 async function loadAssistantSettings() {
   if (!on("assistant")) return;
@@ -2748,18 +2754,21 @@ function initMoreFeatures() {
     const body = { client_id: $("#pl-id").value.trim(), secret: $("#pl-secret").value.trim(), env: $("#pl-env").value };
     if (PLAID_KEYS && PLAID_KEYS.linked && PLAID_KEYS.configured && body.env !== PLAID_KEYS.env &&
         !await ask({ title: `Switch to ${body.env}?`, body: "Banks you linked belong to the old environment. They'll show as needing reconnecting, and you'll link them again under the new one.", ok: "Switch" })) return;
-    banner("Checking the keys with Plaid…");
+    plaidResult("Checking the keys with Plaid…", "");
     try { await api("/api/plaid/keys", { method: "PUT", body: JSON.stringify(body) }); }
-    catch (err) { return banner(esc(err.message), 8000); }
-    banner("Plaid keys saved. You can link a bank on the Accounts tab now.", 5000);
-    loadPlaidSettings(); loadStatus();
+    catch (err) { return plaidResult("✗ " + err.message, "bad"); }
+    await loadPlaidSettings(); loadStatus();
+    plaidResult("✓ Plaid accepted the keys and they're saved. You can link a bank on the Accounts tab now.", "ok");
   };
   $("#pl-test").onclick = async () => {
-    banner("Testing the saved keys with Plaid…");
+    const btn = $("#pl-test");
+    btn.disabled = true; btn.textContent = "Testing…";
+    plaidResult("Asking Plaid whether the saved keys work…", "");
     try {
       const r = await api("/api/plaid/keys/test", { method: "POST", body: "{}" });
-      banner(`Plaid accepted the saved keys for ${r.env === "production" ? "Production (your real banks)" : "Sandbox (test banks)"}. You're ready to link a bank.`, 6000);
-    } catch (err) { banner(esc(err.message), 9000); }
+      plaidResult(`✓ Plaid accepted the saved keys for ${r.env === "production" ? "Production (your real banks)" : "Sandbox (test banks)"}. You're ready to link a bank.`, "ok");
+    } catch (err) { plaidResult("✗ " + err.message, "bad"); }
+    finally { btn.disabled = false; btn.textContent = "Test connection"; }
   };
   $("#pl-remove").onclick = async () => {
     const back = PLAID_KEYS && PLAID_KEYS.env_set;
